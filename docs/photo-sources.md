@@ -16,22 +16,24 @@
 | --------------------------------------- | ----------------------------------- |
 | 總統府                                  | `president2026.webp`                |
 | 中央社                                  | `cna2026.webp`                      |
-| 經濟日報                                | `udn2026.webp`                      |
+| AI 天下（天下雜誌）                     | `cw2026.webp`                       |
 | 第三屆青志獎「志能運用獎」              | `moe2026.webp`                      |
 | 第四屆 ACT 台灣敏捷大賞「年度敏捷組織」 | `agile-awards2026.webp`             |
 | 年代 MUCH《台灣新驕點》                 | `muchtv2026.webp`                   |
 
+AI 天下卡片使用使用者提供的[文章截圖](https://www.cw.com.tw/ai/article/5145453)。台灣敏捷大賞卡片使用使用者提供的[經濟日報文章截圖](https://money.udn.com/money/story/5635/9811561?from=edn_related_storybottom)，卡片名稱保留獎項名稱，連結指向該篇報導。兩張截圖均等比例縮至 1200 × 900 像素並轉為 WebP。
+
 ## 更新文章截圖
 
-[scripts/capture-news.cjs](../scripts/capture-news.cjs) 可重新擷取總統府、中央社、經濟日報的原始網頁，移除導覽、分享列、廣告與側欄後輸出 WebP：
+[scripts/capture-news.cjs](../scripts/capture-news.cjs) 可重新擷取總統府、中央社的原始網頁，移除導覽、分享列、廣告與側欄後輸出 WebP：
 
 ```sh
 PLAYWRIGHT_MODULE=/path/to/playwright-core \
 CHROMIUM_PATH=/path/to/chrome \
-NEWS_ONLY=president2026,cna2026,udn2026 \
+NEWS_ONLY=president2026,cna2026 \
 node scripts/capture-news.cjs
 ```
 
-Playwright 與 Chromium 需由測試環境提供。腳本還保留僑務電子報與 LY Corporation Tech Blog 的擷取設定；使用 `NEWS_ONLY` 可避免更新目前未展示的素材。兩張獎項圖片及 MUCH 影片畫面不在腳本的擷取範圍內，需另行更新。
+Playwright 與 Chromium 需由測試環境提供。腳本還保留經濟日報、僑務電子報與 LY Corporation Tech Blog 等目前未展示的擷取設定；使用 `NEWS_ONLY=president2026,cna2026` 可只更新目前展示且支援自動擷取的素材。AI 天下、兩張獎項圖片及 MUCH 影片畫面需另行更新。
 
 截圖應保留原標題、日期及文章內容，不以生成圖片替代新聞。來源網站版型可能變動，每次擷取後須檢視輸出；網站卡片使用 4:3 裁切，亦需確認標題與主要內容在頁面上仍可辨識。
