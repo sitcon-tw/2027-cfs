@@ -82,7 +82,7 @@ const output = process.env.REVIEW_OUTPUT;
 			if (output && width === 390) await page.screenshot({ path: `${output}/plans-${lang ? "en" : "zh"}-${width}-first-pair.png` });
 			const visibleRow = await page.locator("#plans").evaluate(section => {
 				const bottom = section.querySelector(".plans-heading").getBoundingClientRect().bottom;
-				return [...section.querySelectorAll('[data-popup-item-id]')].find(row => {
+				return [...section.querySelectorAll("[data-popup-item-id]")].find(row => {
 					const r = row.getBoundingClientRect();
 					return r.top >= bottom && r.bottom < innerHeight;
 				})?.dataset.popupItemId;
