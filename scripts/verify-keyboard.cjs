@@ -148,6 +148,25 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 			assert.notEqual(color, "rgba(0, 0, 0, 0)");
 			await page.context().close();
 		},
+		async "on phones the saved bar appears with a selection, shows the amount and leaves the form clear"(path) {
+			const page = await open(path, { width: 390, height: 844 });
+			const bar = page.locator("#interestButton");
+			await page.evaluate(() => window.scrollPageTo(document.getElementById("plans")));
+			await page.waitForTimeout(200);
+			assert.equal(await bar.isVisible(), false);
+			await page.locator("#plans .tier-interest-button").first().click();
+			await bar.waitFor({ state: "visible" });
+			assert.match(await bar.innerText(), /1.*179,000/);
+			await page.locator("#interestPopover .remove-item").click();
+			await focused(page, "#interestPopover .popover-close");
+			assert.equal(await bar.isVisible(), false);
+			await page.keyboard.press("Escape");
+			await page.locator("#plans .tier-interest-button").first().click();
+			await page.locator("#submit").evaluate(el => window.scrollPageTo(el, { offset: -740 }));
+			await bar.waitFor({ state: "hidden" });
+			await page.waitForSelector("#interestPopover:not(.active)", { state: "attached" });
+			await page.context().close();
+		},
 		async "the saved list stays on screen in a short viewport"(path) {
 			const page = await open(path, { width: 844, height: 390, saved: [plan, datedItem, ...[0, 1, 2, 3, 4].map(i => ({ ...plan, id: `12-sub-${i}` }))] });
 			await page.evaluate(() => window.scrollPageTo(document.getElementById("items")));

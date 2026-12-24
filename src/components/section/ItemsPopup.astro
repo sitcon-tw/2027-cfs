@@ -110,7 +110,8 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (count) {
 			count.textContent = (count.dataset.template || "{count}").replace("{count}", String(visibleCount));
 			count.style.visibility = selectedFormats.size ? "visible" : "hidden";
-			document.querySelector<HTMLElement>(".filter-results-row .clear-filters")!.style.visibility = count.style.visibility;
+			const clear = document.querySelector<HTMLElement>(".clear-filters");
+			if (clear) clear.style.visibility = selectedFormats.size || selectedPurpose !== "all" ? "visible" : "hidden";
 		}
 		const empty = document.querySelector<HTMLElement>(".filter-empty");
 		if (empty) empty.hidden = visibleCount !== 0;
@@ -170,8 +171,9 @@ const items = itemsUnsorted.sort((a, b) => {
 	document.querySelectorAll("[data-clear-filters]").forEach(clear =>
 		clear.addEventListener("click", () => {
 			selectedFormats.clear();
+			selectedPurpose = "all";
 			applyFilters();
-			document.querySelector<HTMLButtonElement>('[data-filter-group="format"]')?.focus({ preventScroll: true });
+			document.querySelector<HTMLButtonElement>("[data-filter-group]")?.focus({ preventScroll: true });
 		})
 	);
 	document.querySelectorAll<HTMLAnchorElement>("[data-item-category]").forEach(link => {
@@ -201,6 +203,16 @@ const items = itemsUnsorted.sort((a, b) => {
 		});
 	};
 
+	type SavedItem = ReturnType<typeof getInterestedItems>[number];
+	const savedItems = () => localizeInterestedItems(getInterestedItems(), document.documentElement.lang);
+	/** Sum of numeric prices; plan-included items and prices to be confirmed are skipped. */
+	const amountOf = (items: SavedItem[]) =>
+		items.reduce((sum, item) => {
+			const price = item.price || "";
+			return price.startsWith("$") || price.startsWith("NT$") ? sum + (parseInt(price.replace(/[NT$,]/g, ""), 10) || 0) : sum;
+		}, 0);
+	const formatAmount = (amount: number) => `NT$${amount.toLocaleString("en-US")}`;
+
 	const updateInterestButton = () => {
 		const items = getInterestedItems();
 		const countElement = document.querySelector(".interest-count");
@@ -208,6 +220,9 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (button) {
 			button.dataset.label ||= button.getAttribute("aria-label") || "";
 			button.setAttribute("aria-label", items.length ? `${button.dataset.label} (${items.length})` : button.dataset.label);
+			button.classList.toggle("is-empty", items.length === 0);
+			const summary = button.querySelector<HTMLElement>(".interest-summary");
+			if (summary) summary.textContent = (summary.dataset.template || "").replace("{count}", String(items.length)).replace("{amount}", formatAmount(amountOf(savedItems())));
 		}
 
 		if (countElement) {
@@ -240,12 +255,14 @@ const items = itemsUnsorted.sort((a, b) => {
 	);
 
 	const renderInterestItemsList = () => {
-		const items = localizeInterestedItems(getInterestedItems(), document.documentElement.lang);
+		const items = savedItems();
 		const listContainer = document.getElementById("interestItemsList");
 
 		if (!listContainer) return;
 
 		document.getElementById("interestPopover")?.classList.toggle("is-empty", items.length === 0);
+		const listCount = document.querySelector(".popover-count");
+		if (listCount) listCount.textContent = items.length ? `(${items.length})` : "";
 		if (items.length === 0) {
 			const empty = document.getElementById("emptyListTemplate") as HTMLTemplateElement | null;
 			listContainer.replaceChildren(...(empty ? [empty.content.cloneNode(true)] : []));
@@ -297,21 +314,20 @@ const items = itemsUnsorted.sort((a, b) => {
 			listContainer.appendChild(itemDiv);
 		});
 
-		// Subtotal of numeric prices (plan-included items and TBD prices are skipped)
-		const subtotal = items.reduce((sum, item) => {
-			const price = item.price || "";
-			return price.startsWith("$") || price.startsWith("NT$") ? sum + (parseInt(price.replace(/[NT$,]/g, ""), 10) || 0) : sum;
-		}, 0);
+		const subtotal = amountOf(items);
 		const subtotalLabel = document.querySelector("[data-i18n-subtotal]")?.textContent || "";
 		const subtotalDiv = document.createElement("div");
 		subtotalDiv.className = "interest-subtotal";
-		subtotalDiv.innerHTML = `<span>${subtotalLabel}</span><span>NT$${subtotal.toLocaleString("en-US")}</span>`;
+		subtotalDiv.innerHTML = `<span>${subtotalLabel}</span><span>${formatAmount(subtotal)}</span>`;
 		const expiredItems = items.filter(item => isDeadlinePassed(item.deadline));
 		if (expiredItems.length) {
 			const note = document.createElement("span");
 			note.className = "subtotal-note";
+			const amount = formatAmount(amountOf(expiredItems));
 			note.textContent =
-				document.documentElement.lang === "en" ? `Includes ${expiredItems.length} past the deadline; please check with our team.` : `含 ${expiredItems.length} 項已截止品項，請與團隊確認。`;
+				document.documentElement.lang === "en"
+					? `Includes ${expiredItems.length} past the deadline (${amount}); please check with our team.`
+					: `含 ${expiredItems.length} 項已截止品項（${amount}），請與團隊確認。`;
 			subtotalDiv.appendChild(note);
 		}
 		listContainer.appendChild(subtotalDiv);
@@ -325,7 +341,10 @@ const items = itemsUnsorted.sort((a, b) => {
 				removeInterestedItem(itemId);
 				// The list is rebuilt, so hand focus to the neighbouring entry, or back to the button when none is left.
 				const rest = listContainer.querySelectorAll<HTMLElement>(".remove-item");
-				(rest[Math.min(index, rest.length - 1)] || document.getElementById("interestButton"))?.focus({ preventScroll: true });
+				const listButton = document.getElementById("interestButton");
+				// The bar of small screens is hidden while nothing is saved; the open list still has its close button.
+				const fallback = listButton?.classList.contains("is-empty") && window.innerWidth <= 1024 ? interestPopover?.querySelector<HTMLElement>(".popover-close") : listButton;
+				(rest[Math.min(index, rest.length - 1)] || fallback)?.focus({ preventScroll: true });
 			});
 		});
 	};
@@ -527,14 +546,16 @@ const items = itemsUnsorted.sort((a, b) => {
 			const viewportBottom = window.innerHeight;
 
 			isWithinTargetRange = firstRect.top < viewportBottom && lastRect.bottom > 0;
-			// On phones the button would cover the fields, and the form already lists what is saved.
-			if (window.innerWidth <= 768 && lastRect.top < viewportBottom - 80 && lastRect.bottom > viewportBottom - 80) isWithinTargetRange = false;
+			// On small screens the bar would cover the fields, and the form already lists what is saved.
+			if (window.innerWidth <= 1024 && lastRect.top < viewportBottom - 80 && lastRect.bottom > viewportBottom - 80) isWithinTargetRange = false;
 		}
 
 		// Show/hide button based on whether user is within target range
 		// Only update DOM if visibility state has changed
 		if (isWithinTargetRange !== isButtonVisible) {
 			isButtonVisible = isWithinTargetRange;
+			// Its button is going away, so the list goes too; otherwise closing it later would drop keyboard focus.
+			if (!isWithinTargetRange) closePopover();
 			interestButtons.forEach(button => {
 				const buttonElement = button as HTMLElement;
 				buttonElement.style.display = isWithinTargetRange ? "flex" : "none";

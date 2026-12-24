@@ -160,6 +160,8 @@ const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 		backdrop-filter: blur(10px);
 		z-index: 100;
 		overflow: auto;
+		/* Keep focused controls clear of the title bar. */
+		scroll-padding-top: 4.5rem;
 		padding: 4rem 2.25rem;
 		opacity: 0;
 		pointer-events: none;

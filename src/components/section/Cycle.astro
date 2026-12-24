@@ -1,6 +1,7 @@
 ---
 const { t, lang } = Astro.props;
 import { Plus } from "@lucide/astro";
+import { wrapWords } from "../../utils/word-break";
 import Arrow from "@assets/img/cycle/arrow.svg";
 import SDGs4 from "@assets/img/cycle/SDGs-4.webp";
 import SDGs9 from "@assets/img/cycle/SDGs-9.webp";
@@ -15,7 +16,7 @@ const mobileCycle = lang === "zh-Hant" ? mobileCycleZH : mobileCycleEN;
 ---
 
 <section id="cycle">
-	<h2 class="aos aos-fadeIn"><span>{t.title}</span>{t.title2}</h2>
+	<h2 class="aos aos-fadeIn wrap"><span set:html={wrapWords(t.title, lang)} /><Fragment set:html={wrapWords(t.title2, lang)} /></h2>
 	<details class="cycle-details wrap" id="cycle-details">
 		<summary class="cycle-toggle">
 			<span>{t.toggle}</span>
@@ -111,6 +112,11 @@ const mobileCycle = lang === "zh-Hant" ? mobileCycleZH : mobileCycleEN;
 <style define:vars={{ arrowURL: `url(${Arrow.src})` }}>
 	section {
 		padding: 4rem 0 2rem;
+	}
+
+	h2 {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
 	}
 
 	/* Collapsed by default; the toggle reuses the Popup pill look (Popup.astro .detail-btn). */

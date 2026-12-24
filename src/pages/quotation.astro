@@ -457,12 +457,13 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 				let totalAmount = 0;
 				let hasNonNumericPrices = false;
-				const expiredCount = items.filter(item => isDeadlinePassed(item.deadline)).length;
+				const expiredItems = items.filter(item => isDeadlinePassed(item.deadline));
+				const expiredAmount = expiredItems.reduce((sum, item) => sum + formatPrice(item.price || ""), 0);
 
 				const tableRows = items
 					.map((item, index) => {
 						const itemPrice = item.price || "";
-						const deadline = parseDeadline(item.deadline) ? item.deadline.trim() : "";
+						const deadline = parseDeadline(item.deadline)?.toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit" }) || "";
 						const isPlanItem = isPlanIncluded(itemPrice);
 
 						if (isPlanItem) {
@@ -480,7 +481,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 							<td>${index + 1}</td>
 							<td>
 								<div class="item-title">${escapeHtml(item.title)}</div>
-								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
+								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(item.deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
 							</td>
 							<td class="quantity-cell">1</td>
 							<td class="price-cell">${escapeHtml(itemPrice) || "—"}</td>
@@ -529,7 +530,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 							<span>${t.total}</span>
 							<span>${formatCurrency(totalAmount)}</span>
 						</div>
-						${expiredCount ? `<div class="summary-expired">${t.expired_total_note.replace("{count}", String(expiredCount))}</div>` : ""}
+						${expiredItems.length ? `<div class="summary-expired">${t.expired_total_note.replace("{count}", String(expiredItems.length)).replace("{amount}", formatCurrency(expiredAmount))}</div>` : ""}
 						<div class="summary-note">
 							${t.tax_note.replace("{amount}", formatCurrency(Math.round(totalAmount * 0.05)))}
 						</div>

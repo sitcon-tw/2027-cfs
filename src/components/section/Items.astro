@@ -91,7 +91,7 @@ const groups = [
 			<p class="filter-results" style="visibility: hidden;" role="status" aria-live="polite" data-filter-count data-template={t.filters.count}>
 				{t.filters.count.replace("{count}", String(items.length))}
 			</p>
-			<button type="button" class="clear-filters" style="visibility: hidden;" data-clear-filters>{t.filters.clearFormats}</button>
+			<button type="button" class="clear-filters" style="visibility: hidden;" data-clear-filters>{t.filters.clear}</button>
 		</div>
 		<div class="filter-empty" hidden>
 			<p>{t.filters.empty}</p>
@@ -127,11 +127,12 @@ const groups = [
 		>
 			<span class="heart-icon"><Heart aria-hidden="true" /></span>
 			<span class="interest-count" aria-hidden="true"></span>
+			<span class="interest-summary" aria-hidden="true" data-template={t.savedSummary}></span>
 		</Button>
 
 		<div class="interest-popover lenis-scroll" id="interestPopover" role="region" aria-labelledby="interestPopoverTitle">
 			<div class="popover-header">
-				<h3 id="interestPopoverTitle">{t.interestedItems}</h3>
+				<h3 id="interestPopoverTitle">{t.interestedItems} <span class="popover-count"></span></h3>
 				<Button size="icon" class="popover-close" color="transparent" hoverColor="rgba(0, 0, 0, 0.06)" textColor="var(--black)" type="button" aria-label={lang === "en" ? "Close" : "關閉"}
 					><X /></Button
 				>
@@ -349,6 +350,17 @@ const groups = [
 		transform: scale(1);
 	}
 
+	.interest-summary {
+		display: none;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.popover-count {
+		color: var(--gray);
+		font-size: 1rem;
+	}
+
 	.interest-popover {
 		position: fixed;
 		z-index: 1000;
@@ -359,7 +371,7 @@ const groups = [
 		/* Header and actions stay put; only the list scrolls, whatever the viewport height. */
 		display: flex;
 		flex-direction: column;
-		max-height: min(36rem, calc(100dvh - 7.5rem));
+		max-height: min(44rem, calc(100dvh - 7.5rem));
 		background-color: var(--white);
 		border-radius: 1rem;
 		box-shadow:
@@ -502,6 +514,8 @@ const groups = [
 		position: sticky;
 		bottom: 0;
 		background-color: var(--white);
+		/* Fades the entry underneath, so it is plain that the list goes on. */
+		box-shadow: 0 -0.75rem 0.75rem -0.25rem var(--white);
 		padding: 0.75rem 0;
 		font-size: 0.9rem;
 		font-weight: 700;
@@ -538,41 +552,55 @@ const groups = [
 			grid-template-columns: repeat(2, 1fr);
 		}
 
-		/* Left side: without a page margin to sit in, the button would cover the add buttons on the right. */
+		/* Without a page margin to float in, a round button covers text or add buttons. Use a bar with the count and
+		   amount instead, and only once something is saved. */
 		:global(.site-button.interest-button) {
-			right: auto;
+			right: 1rem;
+			bottom: 1rem;
 			left: 1rem;
+			width: auto;
+			max-width: 28rem;
+			height: 3rem;
+			margin-inline: auto;
+			background-color: var(--button-dark);
+			color: var(--white);
+		}
+
+		:global(.site-button.interest-button:hover) {
+			background-color: #404044;
+			color: var(--white);
+		}
+
+		:global(.site-button.interest-button.is-empty) {
+			visibility: hidden;
+		}
+
+		:global(.interest-button .heart-icon) {
+			color: inherit;
+		}
+
+		:global(.interest-button .interest-count) {
+			display: none;
+		}
+
+		.interest-summary {
+			display: inline;
 		}
 
 		.interest-popover {
-			right: auto;
+			right: 1rem;
+			bottom: 5rem;
 			left: 1rem;
+			width: auto;
+			max-width: 28rem;
+			max-height: calc(100dvh - 6rem);
+			margin-inline: auto;
 		}
 	}
 
 	@media screen and (max-width: 768px) {
 		.cards-grid {
 			gap: 1.25rem;
-		}
-
-		:global(.site-button.interest-button) {
-			bottom: 1rem;
-			width: 50px;
-			height: 50px;
-		}
-
-		:global(.interest-button .interest-count) {
-			font-size: 0.7rem;
-			min-width: 16px;
-			height: 16px;
-			border-radius: 8px;
-		}
-
-		.interest-popover {
-			bottom: 5rem;
-			width: calc(100vw - 2rem);
-			max-width: 22rem;
-			max-height: calc(100dvh - 6rem);
 		}
 	}
 
@@ -586,14 +614,20 @@ const groups = [
 			gap: 0.375rem;
 		}
 
-		/* English labels take a full line each; one swipeable row keeps the first items on screen. */
-		:global(html[lang="en"]) .filter-options {
+		:global(html[lang="en"]) .filter-options :global(.filter-toggle) {
+			padding-inline: 0.5rem 0.625rem;
+			font-size: 0.8125rem;
+		}
+
+		/* The English format names take a line each; one swipeable, fading row keeps the first items on screen. */
+		:global(html[lang="en"]) .filter-options:has(:global([data-filter-group="format"])) {
 			flex-wrap: nowrap;
 			justify-content: flex-start;
 			margin-inline: calc(-1 * var(--page-gutter));
-			padding: 0.25rem var(--page-gutter);
+			padding: 0.25rem 3rem 0.25rem var(--page-gutter);
 			overflow-x: auto;
 			scrollbar-width: none;
+			mask-image: linear-gradient(to right, #000 calc(100% - 4rem), transparent);
 		}
 
 		.filter-options :global(.filter-toggle) {

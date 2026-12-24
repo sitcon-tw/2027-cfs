@@ -92,7 +92,7 @@
 		"title2": "we're ready.",
 		"date": "Saturday, March 13, 2027",
 		"location": "Academia Sinica, Humanities and Social Sciences Building",
-		"popup_label": "View event details and the organizing team",
+		"popup_label": "Event details and organizing team",
 		"popup_btn": "View event details and the organizing team",
 		"activity_schedule": "Event Schedule",
 		"place_detail": "Venue Details",
@@ -282,7 +282,8 @@
 		"included": "Included",
 		"not_included": "Not included",
 		"booth_single": "Standard",
-		"booth_multiple": "{count}× size"
+		"booth_multiple": "{count}× size",
+		"scroll_note": "{count} tiers from {price}. Swipe sideways to compare."
 	},
 	"items": {
 		"title": "Explore Partnership Opportunities",
@@ -297,11 +298,12 @@
 		"noInterestedItems": "No items saved yet",
 		"shareInterestedItemsText": "You can send your selected items with the contact form.",
 		"introduction": "Introduction",
-		"downloadQuote": "Download Quote",
+		"downloadQuote": "Open quote",
 		"viewPlanDetails": "View Plan Details",
 		"contactUs": "Contact Us",
 		"subtotal": "Subtotal",
-		"noInterestedItemsHint": "Press “Interested” on a plan or “+” on an item to add it here."
+		"noInterestedItemsHint": "Press “Interested” on a plan or “+” on an item to add it here.",
+		"savedSummary": "{count} saved · {amount}"
 	},
 	"opendream": {
 		"independent_note": "Open Dream can be sponsored independently, without a tiered package.",
@@ -452,8 +454,7 @@
 			"hint": "Select multiple options. Match any option within each row and both rows together.",
 			"count": "{count} matching items",
 			"empty": "No items match these filters. Try removing some selections.",
-			"clear": "Clear all filters",
-			"clearFormats": "Clear format filters"
+			"clear": "Clear all filters"
 		},
 		"item_categories": {
 			"all": "All",
@@ -764,7 +765,7 @@
 		"expired": "Deadline passed",
 		"back": "Back to the prospectus",
 		"print": "Print / save as PDF",
-		"expired_total_note": "Includes {count} past the deadline; please check with our team.",
+		"expired_total_note": "Includes {count} past the deadline ({amount}); please check with our team.",
 		"empty_action": "View plans"
 	},
 	"footer": {

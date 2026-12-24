@@ -105,7 +105,8 @@ const defaultSchema = {
 				.detail-btn,
 				.hamburger,
 				.interest-button,
-				#sponsor-form,
+				#sponsor-form > :not(.submit-wrap),
+				#sponsor-form #submit,
 				.filters,
 				.fade-overlay,
 				.expand-button {
@@ -398,6 +399,11 @@ const defaultSchema = {
 				});
 
 				// Open popup if state contains popup info
+				// Entries carry no title of their own; an item entry names the item, everything else the page.
+				const itemId = window.location.pathname.match(/\/item\/([^/]+)/)?.[1];
+				const itemName = itemId && document.querySelector(`#item-popup-${CSS.escape(itemId)} + .popup-bg .title-row h3`)?.textContent;
+				document.title = itemName ? itemName + originalSite : originalTitle;
+
 				if (event.state && event.state.popupId) {
 					// Scroll to Items section if it's an item popup
 					if (event.state.type === "item") {

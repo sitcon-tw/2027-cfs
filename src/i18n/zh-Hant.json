@@ -34,7 +34,7 @@
 		"cards": [
 			{
 				"title": "人才招募",
-				"description": "上千名資訊領域學生齊聚一天。攤位、獨家議程與贈票，讓你直接和未來的工程師面對面。",
+				"description": "上千名資訊領域學生齊聚一天。攤位、獨家議程與贈票，讓您直接和未來的工程師面對面。",
 				"link": "#items",
 				"cta": "查看贊助品項",
 				"category": "talent_recruitment"
@@ -48,7 +48,7 @@
 			},
 			{
 				"title": "產品推廣",
-				"description": "聯名票種、迎賓袋文宣與攤位體驗，讓學生在年會現場直接試用你的產品。",
+				"description": "聯名票種、迎賓袋文宣與攤位體驗，讓學生在年會現場直接試用您的產品。",
 				"link": "#items",
 				"cta": "查看贊助品項",
 				"category": "product_promotion"
@@ -253,7 +253,7 @@
 	},
 	"plans": {
 		"availability_note": "四級方案仍開放洽談；部分權益截止後，逾期權益將另行議定。",
-		"title": "選擇適合你的方案",
+		"title": "選擇適合您的方案",
 		"plan_comparison": "方案比較",
 		"interested": "感興趣",
 		"features": {
@@ -282,7 +282,8 @@
 		"included": "包含",
 		"not_included": "未包含",
 		"booth_single": "標準",
-		"booth_multiple": "{count} 倍大"
+		"booth_multiple": "{count} 倍大",
+		"scroll_note": "共 {count} 級，{price} 起，可左右滑動比較。"
 	},
 	"items": {
 		"title": "探索合作方式",
@@ -297,11 +298,12 @@
 		"noInterestedItems": "尚未收藏任何項目",
 		"shareInterestedItemsText": "已選品項會自動附在合作洽詢表單中。",
 		"introduction": "介紹",
-		"downloadQuote": "下載報價單",
+		"downloadQuote": "開啟報價單",
 		"viewPlanDetails": "檢視方案詳情",
 		"contactUs": "聯絡我們",
 		"subtotal": "小計",
-		"noInterestedItemsHint": "在方案按「感興趣」，或在品項按「＋」，就會加到這裡。"
+		"noInterestedItemsHint": "在方案按「感興趣」，或在品項按「＋」，就會加到這裡。",
+		"savedSummary": "已選 {count} 項・{amount}"
 	},
 	"opendream": {
 		"independent_note": "開源築夢計畫可獨立贊助，無須購買分級方案。",
@@ -447,8 +449,7 @@
 			"hint": "可複選；同列符合任一選項，兩列條件需同時符合。",
 			"count": "符合條件的項目：{count} 項",
 			"empty": "沒有符合目前條件的項目，試著取消部分篩選。",
-			"clear": "清除所有篩選",
-			"clearFormats": "清除形式篩選"
+			"clear": "清除所有篩選"
 		},
 		"item_categories": {
 			"all": "全部",
@@ -703,7 +704,7 @@
 			},
 			{
 				"question": "除了徵求書裡的標準方案，是否可以客製化？",
-				"answer": "可以，歡迎[填寫合作洽詢](#form)，告訴我們你的合作目標與想法，一起討論適合的方案。"
+				"answer": "可以，歡迎[填寫合作洽詢](#form)，告訴我們您的合作目標與想法，一起討論適合的方案。"
 			},
 			{
 				"question": "可以拿到發票或收據嗎？",
@@ -755,7 +756,7 @@
 		"expired": "已截止",
 		"back": "返回贊助徵求書",
 		"print": "列印／存成 PDF",
-		"expired_total_note": "含 {count} 項已截止品項，請與團隊確認。",
+		"expired_total_note": "含 {count} 項已截止品項（{amount}），請與團隊確認。",
 		"empty_action": "查看贊助方案"
 	},
 	"footer": {

@@ -67,7 +67,10 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 <section id="plans">
 	<h2 id="plans-title">{t.title}</h2>
 	<div class="plan-comparison wrap">
-		<p class="availability-note">{t.availability_note}</p>
+		<p class="availability-note">
+			{t.availability_note}
+			<span class="scroll-note">{t.scroll_note.replace("{count}", String(tiers.length)).replace("{price}", planData.new_sprout.price)}</span>
+		</p>
 		<div class="container" role="table" aria-labelledby="plans-title">
 			<div class="plans-heading" role="rowgroup">
 				<div class="plans-header-scroll">
@@ -374,6 +377,16 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 	.availability-note {
 		margin-bottom: 1.5rem;
 		line-height: 1.6;
+	}
+	.scroll-note {
+		display: none;
+	}
+	@media screen and (max-width: 599px) {
+		.scroll-note {
+			display: block;
+			margin-top: 0.5rem;
+			font-weight: 700;
+		}
 	}
 	.container {
 		container-type: inline-size;
@@ -716,7 +729,11 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		}
 		.tier-name {
 			flex: none;
+			max-width: 100%;
 			font-size: 0.9375rem;
+		}
+		:global(html[lang="en"]) .tier-name {
+			font-size: 0.8125rem;
 		}
 		.tier-price {
 			font-size: 0.75rem;

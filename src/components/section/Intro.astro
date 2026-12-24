@@ -1,12 +1,13 @@
 ---
-const { t } = Astro.props;
+const { t, lang } = Astro.props;
+import { wrapWords } from "../../utils/word-break";
 import IntroImg from "@assets/img/intro.webp";
 ---
 
 <section id="intro">
 	<div class="anchor aos"></div>
 	<div class="anchor2 aos"></div>
-	<h2 class="wrap">{t.sentence1}<span class="line2">{t.sentence2}</span></h2>
+	<h2 class="wrap"><Fragment set:html={wrapWords(t.sentence1, lang)} /><span class="line2" set:html={wrapWords(t.sentence2, lang)} /></h2>
 </section>
 
 <style define:vars={{ backgroundUrl: `url(${IntroImg.src})` }}>
@@ -37,6 +38,8 @@ import IntroImg from "@assets/img/intro.webp";
 	}
 
 	h2 {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
 		padding-block: 2rem;
 		position: relative;
 		z-index: 1;

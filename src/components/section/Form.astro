@@ -36,11 +36,11 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 				<label for="inquiry-text">{en ? "Ideas or questions (optional)" : "合作想法或問題（選填）"}</label>
 				<textarea id="inquiry-text" name="message" rows="3" placeholder={messagePlaceholder}></textarea>
 				<div class="selection"><p>{en ? "Plans / items of interest" : "感興趣的方案／品項"}</p><p id="inquiry-selection"></p></div>
+				<p id="form-message" role="status" aria-live="polite"></p>
 				<div class="submit-wrap">
 					<Button id="submit" type="submit" size="default" color="var(--form-accent)" hoverColor="color-mix(in srgb, var(--form-accent) 85%, black)">{en ? "Send inquiry" : "送出合作洽詢"}</Button>
 					<p class="alternative">{en ? "or email us at" : "也歡迎直接來信"} <a href="mailto:contact@sitcon.org">contact@sitcon.org</a></p>
 				</div>
-				<p id="form-message" role="status" aria-live="polite"></p>
 			</form>
 		</div>
 		<aside class="personal" aria-labelledby="personal-title">
@@ -108,7 +108,14 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		button.classList.toggle("is-sent", sent);
 		button.textContent = sent ? (en ? "Send again" : "再次送出") : label;
 	}
-	form?.addEventListener("input", () => setSent(false));
+	let sending = false;
+	let changedWhileSending = false;
+	const onAnswersChanged = () => {
+		if (sending) changedWhileSending = true;
+		else setSent(false);
+	};
+	form?.addEventListener("input", onAnswersChanged);
+	window.addEventListener("itemsChange", onAnswersChanged);
 	form?.addEventListener("submit", async event => {
 		event.preventDefault();
 		if (!button || !status || button.disabled) return;
@@ -126,7 +133,10 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		const items = selectionText();
 		const message = [String(values.get("message") || "").trim(), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n");
 		body.set("entry.65159086", message);
+		sending = true;
+		changedWhileSending = false;
 		button.disabled = true;
+		button.setAttribute("aria-busy", "true");
 		button.textContent = en ? "Sending…" : "送出中…";
 		showStatus("");
 		let sent = false;
@@ -137,7 +147,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 			const heading = document.createElement("strong");
 			heading.textContent = en ? "Request sent. Thank you!" : "已傳送請求，謝謝您！";
 			const count = getInterestedItems().length;
-			const attached = count ? (en ? `Your ${count} selected plans / items were included. ` : `已附上 ${count} 項感興趣的方案／品項。`) : "";
+			const attached = count ? (en ? `${count === 1 ? "Your selected plan / item was" : `Your ${count} selected plans / items were`} included. ` : `已附上 ${count} 項感興趣的方案／品項。`) : "";
 			showStatus("sent", heading, attached, en ? "To confirm receipt, please contact " : "若需確認收件，歡迎聯絡 ", mailLink("contact@sitcon.org"), en ? "." : "。");
 			sent = true;
 		} catch {
@@ -155,8 +165,10 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 				en ? "." : "。"
 			);
 		} finally {
+			sending = false;
 			button.disabled = false;
-			setSent(sent);
+			button.removeAttribute("aria-busy");
+			setSent(sent && !changedWhileSending);
 		}
 	});
 </script>
@@ -270,7 +282,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		outline-offset: 3px;
 	}
 	#form-message {
-		margin: 0.75rem 0 0;
+		margin: 0 0 1rem;
 		line-height: 1.6;
 		overflow-wrap: anywhere;
 	}
@@ -294,8 +306,15 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 	}
 	.submit-wrap :global(.site-button.is-sent) {
 		background: transparent;
-		border: 1px solid var(--form-accent);
 		color: #0059b8;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+	/* Still busy, not unavailable: keep the label readable. */
+	.submit-wrap :global(.site-button[aria-busy="true"]) {
+		opacity: 1;
+		background: #0059b8;
+		cursor: progress;
 	}
 	#form-message:empty,
 	.field-error:empty {
