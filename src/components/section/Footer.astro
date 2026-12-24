@@ -8,6 +8,8 @@ import youtube from "@assets/img/social/youtube.svg";
 import medium from "@assets/img/social/medium.svg";
 import qrcode from "@assets/img/qrcode.webp";
 const { t } = Astro.props;
+// Phone numbers in the contact list become call links.
+const contacts = t.contact_list.map((entry: string) => entry.replace(/\+\d[\d-]+/, (phone: string) => `<a href="tel:${phone.replaceAll("-", "")}">${phone}</a>`));
 ---
 
 <footer class="footer">
@@ -30,7 +32,7 @@ const { t } = Astro.props;
 					<h3>{t.contact}</h3>
 					<p>
 						<a href="mailto:contact@sitcon.org" class="contact-email">contact@sitcon.org</a>
-						{t.contact_list.length > 0 && <span set:html={"<br>" + t.contact_list.join("<br>")} />}
+						{t.contact_list.length > 0 && <span set:html={"<br>" + contacts.join("<br>")} />}
 					</p>
 				</div>
 				<div>
@@ -49,25 +51,25 @@ const { t } = Astro.props;
 					<h3>Social Media</h3>
 					<div class="social-icons">
 						<a href="https://sitcon.org/fb" class="social-icon" aria-label="Facebook" target="_blank" rel="noopener noreferrer">
-							<img src={facebook.src} alt="Facebook" />
+							<img src={facebook.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/ig" class="social-icon" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
-							<img src={instagram.src} alt="Instagram" />
+							<img src={instagram.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/threads" class="social-icon" aria-label="Threads" target="_blank" rel="noopener noreferrer">
-							<img src={threads.src} alt="Threads" />
+							<img src={threads.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/yt" class="social-icon" aria-label="YouTube" target="_blank" rel="noopener noreferrer">
-							<img src={youtube.src} alt="YouTube" />
+							<img src={youtube.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/flickr" class="social-icon" aria-label="Flickr" target="_blank" rel="noopener noreferrer">
-							<img src={flickr.src} alt="Flickr" />
+							<img src={flickr.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/tg" class="social-icon" aria-label="Telegram" target="_blank" rel="noopener noreferrer">
-							<img src={telegram.src} alt="Telegram" />
+							<img src={telegram.src} alt="" />
 						</a>
 						<a href="https://sitcon.org/medium" class="social-icon" aria-label="medium" target="_blank" rel="noopener noreferrer">
-							<img src={medium.src} alt="Medium" />
+							<img src={medium.src} alt="" />
 						</a>
 					</div>
 				</div>
@@ -106,6 +108,19 @@ const { t } = Astro.props;
 	}
 
 	a:hover {
+		color: #0171e3;
+	}
+
+	p a,
+	p :global(a) {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: #a1a1a6;
+		text-underline-offset: 0.25em;
+	}
+
+	p a:hover,
+	p :global(a:hover) {
 		color: #0171e3;
 	}
 
@@ -181,14 +196,11 @@ const { t } = Astro.props;
 		justify-content: center;
 		color: #424242;
 		text-decoration: none;
-		transition:
-			transform 0.3s ease,
-			filter 0.3s ease;
+		transition: background-color 0.2s ease;
 	}
 
 	.social-icon:hover {
-		transform: scale(1.1);
-		filter: brightness(1.2);
+		background-color: #dcdce1;
 	}
 
 	.years-grid {

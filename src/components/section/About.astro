@@ -35,7 +35,9 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 					data: [t.stats[4]]
 				}
 			].map((card, i) => (
-				<div class="stat-card" role="img" aria-label={t.stats_alt?.[i]} style={`background: url(${card.image}) lightgray 50% / cover no-repeat;`}>
+				<div class="stat-card" style={`background: url(${card.image}) lightgray 50% / cover no-repeat;`}>
+					{/* The photo is a background; describe it without hiding the figures from screen readers. */}
+					<span class="photo-alt" role="img" aria-label={t.stats_alt?.[i]} />
 					<div class={"card-content aos aos-fadeIn" + (card.data[0].label == "meetups and talks" ? " space" : "")}>
 						{card.data.map(stat => (
 							<div>
@@ -179,7 +181,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	.review-note {
 		font-size: 0.75rem;
 		font-weight: 400;
-		color: #a1a1aa;
+		color: var(--gray);
 		margin-top: 1rem;
 		line-height: 1.5;
 	}
@@ -304,8 +306,17 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 		text-align: center;
 	}
 
+	#about > :global(.detail-btn) {
+		opacity: 1;
+	}
+
+	.photo-alt {
+		position: absolute;
+		inset: 0;
+	}
+
 	.review-number {
-		color: #708dfa;
+		color: #4a68e0;
 		font-size: 1.5em;
 	}
 
@@ -364,7 +375,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 		}
 
 		.container {
-			padding: 0.7rem;
+			padding: 1.25rem;
 		}
 	}
 

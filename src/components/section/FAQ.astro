@@ -1,22 +1,24 @@
 ---
-const { t } = Astro.props;
+const { t, lang } = Astro.props;
 import { ChevronDown } from "@lucide/astro";
 import { marked } from "marked";
 ---
 
-<section id="faq">
-	<h2>FAQ</h2>
+<section id="faq" aria-labelledby="faq-title">
+	<h2 id="faq-title">{lang === "en" ? "FAQ" : "常見問題"}</h2>
 	<div class="container wrap">
 		<div class="faq-list">
 			{
 				t.questions.map((question: { question: string; answer: string }, index: number) => (
 					<div class="faq-item">
-						<button class="faq-question" data-faq={index + 1}>
-							<span class="question-text">{question.question}</span>
-							<ChevronDown class="chevron-icon" size={40} />
-						</button>
+						<h3>
+							<button type="button" class="faq-question" aria-expanded="false" aria-controls={`faq-answer-${index + 1}`}>
+								<span class="question-text">{question.question}</span>
+								<ChevronDown class="chevron-icon" size={28} aria-hidden="true" />
+							</button>
+						</h3>
 
-						<div class="faq-answer" data-answer={index + 1}>
+						<div class="faq-answer" id={`faq-answer-${index + 1}`}>
 							<div class="answer-body" set:html={marked.parseInline(question.answer)} />
 						</div>
 					</div>
@@ -27,38 +29,12 @@ import { marked } from "marked";
 </section>
 
 <script>
-	document.addEventListener("DOMContentLoaded", function () {
-		const faqQuestions = document.querySelectorAll(".faq-question");
-
-		faqQuestions.forEach(question => {
-			question.addEventListener("click", function (this: HTMLButtonElement) {
-				const faqId = this.getAttribute("data-faq");
-				const answer: HTMLElement = document.querySelector(`[data-answer="${faqId}"]`) as HTMLElement;
-				const chevron: HTMLElement = this.querySelector(".chevron-icon") as HTMLElement;
-
-				// Toggle the answer visibility
-				if (answer.classList.contains("open")) {
-					answer.classList.remove("open");
-					chevron.style.transform = "rotate(0deg)";
-					this.classList.remove("active");
-				} else {
-					// Close all other answers
-					document.querySelectorAll(".faq-answer").forEach(ans => {
-						ans.classList.remove("open");
-					});
-					document.querySelectorAll(".chevron-icon").forEach(chev => {
-						(chev as HTMLElement).style.transform = "rotate(0deg)";
-					});
-					document.querySelectorAll(".faq-question").forEach(q => {
-						q.classList.remove("active");
-					});
-
-					// Open current answer
-					answer.classList.add("open");
-					chevron.style.transform = "rotate(180deg)";
-					this.classList.add("active");
-				}
-			});
+	const questions = document.querySelectorAll<HTMLButtonElement>(".faq-question");
+	questions.forEach(question => {
+		question.addEventListener("click", () => {
+			const open = question.getAttribute("aria-expanded") !== "true";
+			// One answer at a time.
+			questions.forEach(other => other.setAttribute("aria-expanded", String(other === question && open)));
 		});
 	});
 </script>
@@ -68,8 +44,17 @@ import { marked } from "marked";
 		page-break-inside: avoid;
 	}
 
+	h3 {
+		text-wrap: pretty;
+	}
+
+	h2 {
+		margin-bottom: 0;
+		padding-top: 4rem;
+	}
+
 	.container {
-		padding-block: 2rem 3rem;
+		padding-block: 1.5rem 4rem;
 	}
 
 	.faq-list {
@@ -95,7 +80,9 @@ import { marked } from "marked";
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
-		font-size: 1.5rem;
+		gap: 1rem;
+		font-size: 1.25rem;
+		line-height: 1.5;
 		font-weight: 600;
 		color: var(--black);
 		transition: color 0.2s ease;
@@ -105,66 +92,75 @@ import { marked } from "marked";
 		flex: 1;
 	}
 
-	.chevron-icon {
+	.faq-question:hover {
+		color: #0171e3;
+	}
+
+	.faq-question:focus-visible {
+		outline: 2px solid #74bf50;
+		outline-offset: 3px;
+		border-radius: 0.25rem;
+	}
+
+	.faq-question :global(.chevron-icon) {
+		flex: none;
+		color: var(--gray);
 		transition: transform 0.3s ease;
 	}
 
+	.faq-question[aria-expanded="true"] :global(.chevron-icon) {
+		transform: rotate(180deg);
+	}
+
+	/* Grid rows animate to the real height, so a long answer is never cut off. */
 	.faq-answer {
-		max-height: 0;
-		overflow: hidden;
-		padding: 0 0 0 0;
-		line-height: 1.6;
-		color: var(--gray);
-		font-size: 1.2rem;
+		display: grid;
+		grid-template-rows: 0fr;
+		visibility: hidden;
+		line-height: 1.7;
+		color: #515154;
+		font-size: 1.0625rem;
 		transition:
-			max-height 0.3s linear,
-			padding 0.3s linear;
+			grid-template-rows 0.3s ease,
+			visibility 0.3s;
 	}
 
-	.faq-answer.open {
-		max-height: 200px;
-		padding: 0 0 24px 0;
+	h3:has([aria-expanded="true"]) + .faq-answer {
+		grid-template-rows: 1fr;
+		visibility: visible;
 	}
 
-	.faq-answer p,
-	.faq-answer .answer-body {
-		margin: 0;
+	.answer-body {
+		min-height: 0;
+		overflow: hidden;
 	}
 
-	.faq-answer a {
+	.answer-body::after {
+		content: "";
+		display: block;
+		height: 1.5rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.faq-answer,
+		.faq-question :global(.chevron-icon) {
+			transition: none;
+		}
+	}
+
+	.faq-answer :global(a) {
 		color: #0171e3;
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
 
-	@media screen {
-		h2 {
-			display: none;
-		}
-	}
-
 	@media screen and (max-width: 768px) {
-		.question-text {
-			font-size: 1.3rem;
-		}
 		.faq-question {
-			padding: 1rem 0;
-			font-size: 1.75rem;
+			font-size: 1.125rem;
 		}
 
 		.faq-answer {
 			font-size: 1rem;
-		}
-
-		.lucide-chevron-down {
-			width: 30px;
-		}
-	}
-
-	@media screen and (max-width: 480px) {
-		.faq-question {
-			padding: 16px 0;
-			font-size: 1.5rem;
 		}
 	}
 
@@ -173,12 +169,11 @@ import { marked } from "marked";
 			padding: 10pt;
 		}
 		.faq-answer {
-			max-height: none;
-			overflow: visible;
-			padding: 0 0 24px 0;
+			grid-template-rows: 1fr;
+			visibility: visible;
 		}
 
-		.faq-question .chevron-icon {
+		.faq-question :global(.chevron-icon) {
 			display: none;
 		}
 
@@ -186,14 +181,6 @@ import { marked } from "marked";
 			cursor: default;
 			font-size: 16pt;
 			padding: 12pt 0 0;
-		}
-
-		.faq-answer {
-			padding: 0 0 12pt 0;
-		}
-
-		p {
-			font-size: 10pt;
 		}
 
 		h2 {

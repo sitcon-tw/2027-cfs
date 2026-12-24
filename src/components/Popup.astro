@@ -1,41 +1,51 @@
 ---
 import { X, Plus } from "@lucide/astro";
 import Button from "./Button.astro";
-const { title, background, btnText, hero = true, id = Math.random().toString(36).slice(2, 9), button = true, variant = "default", lang = "zh-Hant" } = Astro.props;
+// `title` may be a list of phrases; each phrase stays on one line when the heading wraps.
+const { title, label, background, btnText, hero = true, id = Math.random().toString(36).slice(2, 9), button = true, variant = "default", lang = "zh-Hant" } = Astro.props;
+const phrases: string[] = Array.isArray(title) ? title : title ? [title] : [];
+const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 ---
 
 {
 	button ? (
-		<div class="detail-btn" id={id}>
-			<div class="text">{btnText}</div>
-			<div class="plus">
+		<button type="button" class="detail-btn" id={id} aria-haspopup="dialog">
+			<span class="text">{btnText}</span>
+			<span class="plus">
 				<Plus stroke-width={3} />
-			</div>
-		</div>
+			</span>
+		</button>
 	) : (
 		<div id={id} />
 	)
 }
 
 <div class:list={["popup-bg lenis-scroll", `variant-${variant}`, { "item-popup-bg": variant === "item" }]}>
-	<div class={"popup " + (hero ? "" : "no-hero")}>
+	<div class={"popup " + (hero ? "" : "no-hero")} role="dialog" aria-modal="true" aria-label={dialogLabel}>
+		<div class="popup-close">
+			<Button class="close-btn" size="icon" color="var(--black)" type="button" aria-label={lang === "en" ? "Close" : "關閉"}>
+				<X stroke-width={3.5} />
+			</Button>
+		</div>
 		{
 			hero && (
 				<div class="popup-hero">
-					{title && <h2>{title}</h2>}
+					{phrases.length > 0 && (
+						<h2>
+							{phrases.map((phrase, index) => (
+								<>
+									{index > 0 && lang === "en" && " "}
+									<span class="phrase">{phrase}</span>
+								</>
+							))}
+						</h2>
+					)}
 					<slot name="hero-message" />
-					{background && <img src={background} alt="Popup Background" />}
+					{background && <img src={background} alt="" loading="lazy" />}
 				</div>
 			)
 		}
 		<slot />
-		{
-			(
-				<Button class="close-btn" size="icon" color="var(--black)" type="button" aria-label={lang === "en" ? "Close" : "關閉"}>
-					<X stroke-width={3.5} />
-				</Button>
-			)
-		}
 	</div>
 </div>
 <style is:global>
@@ -54,9 +64,23 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		border: 0;
 		border-radius: 10rem;
+		color: var(--black);
+		font: inherit;
+		line-height: 1.4;
+		text-align: left;
 		cursor: pointer;
-		z-index: 5;
+		transition: background-color 0.2s ease;
+	}
+
+	.detail-btn:hover {
+		background-color: #d0d0d5;
+	}
+
+	.detail-btn:focus-visible {
+		outline: 2px solid #74bf50;
+		outline-offset: 3px;
 	}
 
 	.detail-btn {
@@ -66,16 +90,25 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		backdrop-filter: blur(3.5px);
 		background-color: #e8e8ed;
 		width: fit-content;
-		position: sticky;
-		bottom: 2rem;
+		max-width: calc(100% - 2 * var(--page-gutter));
+		/* Stays in the flow: floating over the section hid the figures and buttons underneath. */
+		position: relative;
 		margin: auto;
 	}
 
-	:global(.close-btn) {
+	/* A full-height rail, so the button stays reachable while a long dialog scrolls. */
+	.popup-close {
 		position: absolute;
-		top: 2rem;
-		right: 2rem;
+		inset: 2rem 2rem 1rem auto;
 		z-index: 5;
+		pointer-events: none;
+	}
+
+	.popup-close :global(.close-btn) {
+		position: sticky;
+		top: 0;
+		pointer-events: auto;
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
 	}
 
 	.detail-btn .plus {
@@ -181,10 +214,18 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		z-index: 1;
 		text-align: left;
 	}
+
+	.phrase {
+		display: inline-block;
+	}
 	@media screen and (max-width: 45rem) {
 		.popup-hero {
 			height: 20rem;
 			padding: 5rem 2rem 2rem;
+		}
+
+		.popup-close {
+			inset: 1.25rem 1.25rem 1rem auto;
 		}
 
 		.popup-bg {

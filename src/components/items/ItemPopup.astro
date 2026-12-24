@@ -6,8 +6,9 @@ import ItemPrice from "./ItemPrice.astro";
 import { isBenefitIncluded, isItemInAnyPlan, resolveBenefitItem } from "../../utils/plan-helper";
 import { X, ChevronLeft, ChevronRight, Check } from "@lucide/astro";
 import planData from "@data/plan.json";
+import { planColors } from "@data/plan-colors";
 import { marked } from "marked";
-import { linkifyVenueCodes } from "../../utils/venue-linkify.ts";
+import { linkifyAudience, linkifyVenueCodes } from "../../utils/venue-linkify.ts";
 
 import { getItemOptions, type SubItem } from "../../utils/items-loader";
 import { formatDeadline } from "../../utils/deadline";
@@ -23,25 +24,25 @@ const tiers = [
 	{
 		id: "navigator",
 		name: lang === "en" ? planData.navigator.name_en : planData.navigator.name_zh,
-		textColor: "#FF928A",
+		textColor: planColors.navigator,
 		data: planData.navigator
 	},
 	{
 		id: "deep_cultivation",
 		name: lang === "en" ? planData.deep_cultivation.name_en : planData.deep_cultivation.name_zh,
-		textColor: "#537FF1",
+		textColor: planColors.deep_cultivation,
 		data: planData.deep_cultivation
 	},
 	{
 		id: "visionary",
 		name: lang === "en" ? planData.visionary.name_en : planData.visionary.name_zh,
-		textColor: "#6FD195",
+		textColor: planColors.visionary,
 		data: planData.visionary
 	},
 	{
 		id: "new_sprout",
 		name: lang === "en" ? planData.new_sprout.name_en : planData.new_sprout.name_zh,
-		textColor: "#77B55A",
+		textColor: planColors.new_sprout,
 		data: planData.new_sprout
 	}
 ];
@@ -59,7 +60,7 @@ const tierBenefits = tiers.map(tier => {
 const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 ---
 
-<Popup id={popupId || `plan-popup-${item.id}`} button={false} hero={false} variant="item" lang={lang}>
+<Popup id={popupId || `plan-popup-${item.id}`} label={item.name} button={false} hero={false} variant="item" lang={lang}>
 	<div class="popup-content" data-item-id={item.id} data-is-sold-out={isSoldOut ? "true" : "false"}>
 		<div class="item-image">
 			{
@@ -75,7 +76,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 								<div class="carousel-images">
 									{/* Main item image as first slide */}
 									<div class="carousel-slide active" data-slide-index={0} data-description={item.image_description || ""}>
-										<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${item.image}`} alt={item.image_description || item.name} />
+										<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${item.image}`} alt={item.image_description || item.name} loading="lazy" />
 									</div>
 									{/* Sub-item images */}
 									{subItemsWithImages.map((subItem: SubItem, index: number) => {
@@ -84,7 +85,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 
 										return (
 											<div class="carousel-slide" data-slide-index={slideIndex} data-description={subImageDescription || ""}>
-												<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${subItem.image}`} alt={subImageDescription || subItem.name} />
+												<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${subItem.image}`} alt={subImageDescription || subItem.name} loading="lazy" />
 											</div>
 										);
 									})}
@@ -95,12 +96,12 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 								<button class="carousel-btn carousel-next" aria-label={lang === "en" ? "Next image" : "下一張圖片"}>
 									<ChevronRight />
 								</button>
-								<div class="carousel-description" />
+								<div class="carousel-description" aria-live="polite" />
 							</div>
 						);
 					} else {
 						// Show only main item image (no carousel needed)
-						return <img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${item.image}`} alt={item.image_description || item.name} />;
+						return <img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${item.image}`} alt={item.image_description || item.name} loading="lazy" />;
 					}
 				})()
 			}
@@ -119,7 +120,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 				}
 				{
 					displayDeadline && (
-						<span class="category">
+						<span class="category" data-deadline-tag={item.deadline} data-expired-label={t.expired}>
 							{displayDeadline} {t.deadline}
 						</span>
 					)
@@ -130,7 +131,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 					<aside class="venue-summary">
 						<strong>{lang === "en" ? "Compare venues" : "會議廳規模比較"}</strong>
 						<p>{lang === "en" ? "R0: 426 seats, opening and keynote venue. R1 / R2: 112 seats each." : "R0：426 席，開場與 Keynote 主會場。R1／R2：各 112 席。"}</p>
-						<Button color="transparent" hoverColor="transparent" textColor="#74bf50" size="compact" class="venue-detail-action" type="button">
+						<Button color="transparent" hoverColor="transparent" textColor="#2f6418" size="compact" class="venue-detail-action" type="button">
 							{lang === "en" ? "View venue details" : "查看場地詳情"}
 						</Button>
 					</aside>
@@ -199,7 +200,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 					item.brand_exposure && (
 						<>
 							<h2>{t.item_categories.brand_exposure}</h2>
-							<div set:html={linkifyVenueCodes(marked.parse(item.brand_exposure) as string)} />
+							<div set:html={linkifyAudience(linkifyVenueCodes(marked.parse(item.brand_exposure) as string))} />
 						</>
 					)
 				}
@@ -342,8 +343,13 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		font-weight: 500;
 	}
 
+	.category.is-expired {
+		background-color: #5f5f64;
+		color: var(--white);
+	}
+
 	.sold-out {
-		background-color: #999;
+		background-color: #5f5f64;
 		color: var(--white);
 		padding: 0.1rem 0.7rem;
 		border-radius: 20px;
@@ -401,7 +407,8 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		position: absolute;
 		top: 50%;
 		transform: translateY(-50%);
-		background-color: #ffffff4a;
+		/* Dark disc so the arrows stay visible on light photos and screenshots. */
+		background-color: rgba(0, 0, 0, 0.5);
 		color: white;
 		border: none;
 		width: 3rem;
@@ -413,15 +420,12 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition:
-			background-color 0.2s ease,
-			transform 0.2s ease;
+		transition: background-color 0.2s ease;
 		z-index: 3;
 	}
 
 	.carousel-btn:hover:not(:disabled) {
 		background-color: rgba(0, 0, 0, 0.7);
-		transform: translateY(-50%) scale(1.1);
 	}
 
 	.carousel-btn:disabled {
@@ -535,7 +539,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		text-align: right;
 	}
 	.sub-item-sold-out {
-		color: #999;
+		color: #5f5f64;
 		font-size: 0.9rem;
 		font-weight: 500;
 		padding: 0.2rem 0.6rem;
@@ -545,6 +549,11 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 
 	.structured-descriptions {
 		margin-top: 0.25rem;
+	}
+
+	.structured-descriptions a {
+		color: #0059b8;
+		text-underline-offset: 0.2em;
 	}
 
 	.structured-descriptions h2 {
@@ -652,7 +661,8 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		.item-details {
 			height: auto;
 			overflow: visible;
-			padding: 1.25rem;
+			/* Room for the floating saved-items button, so it never covers the last lines. */
+			padding: 1.25rem 1.25rem 6rem;
 		}
 		.item-details h3 {
 			font-size: 1.5rem;
@@ -660,6 +670,9 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		.item-popup-bg .item-meta {
 			padding-right: 0;
 			gap: 0.5rem;
+		}
+		.item-popup-bg .title-row {
+			padding-right: 0;
 		}
 	}
 </style>
@@ -792,6 +805,12 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 </script>
 
 <script>
-	import { openVenueDetails } from "../../utils/venue-linkify.ts";
+	import { openAudienceDetails, openVenueDetails } from "../../utils/venue-linkify.ts";
+	document.querySelectorAll(".audience-link").forEach(link =>
+		link.addEventListener("click", event => {
+			event.preventDefault();
+			openAudienceDetails();
+		})
+	);
 	document.querySelectorAll(".venue-detail-action").forEach(button => button.addEventListener("click", () => openVenueDetails("R0")));
 </script>

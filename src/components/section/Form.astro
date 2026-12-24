@@ -12,16 +12,27 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		<div class="corporate">
 			<h3>{t.corporateTitle}</h3>
 			<p class="intro">{en ? "Leave a way to reach you and we'll discuss a suitable partnership together." : "留下方便聯絡您的方式，我們會與您一起討論適合的合作方式。"}</p>
-			<form id="sponsor-form" data-error={t.messages.error}>
+			<form id="sponsor-form" data-error={t.messages.error} novalidate>
 				<div class="identity">
 					<div>
-						<label for="organization">{t.fields.organization.title} <span aria-hidden="true">*</span></label><input id="organization" name="organization" autocomplete="organization" required />
+						<label for="organization">{t.fields.organization.title} <span aria-hidden="true">*</span></label><input
+							id="organization"
+							name="organization"
+							autocomplete="organization"
+							aria-describedby="organization-error"
+							required
+						/>
+						<p id="organization-error" class="field-error" data-message={en ? "Enter your organization's name." : "請填寫單位名稱。"}></p>
 					</div>
-					<div><label for="contact-name">{t.fields.name.title} <span aria-hidden="true">*</span></label><input id="contact-name" name="name" autocomplete="name" required /></div>
+					<div>
+						<label for="contact-name">{t.fields.name.title} <span aria-hidden="true">*</span></label><input id="contact-name" name="name" autocomplete="name" aria-describedby="name-error" required />
+						<p id="name-error" class="field-error" data-message={en ? "Tell us how to address you." : "請填寫如何稱呼您。"}></p>
+					</div>
 				</div>
 				<label for="contact">{t.fields.contact.title} <span aria-hidden="true">*</span></label>
 				<p id="contact-help" class="help">{t.fields.contact.description}</p>
-				<input id="contact" name="contact" type="text" aria-describedby="contact-help" placeholder={t.fields.contact.placeholder} required />
+				<input id="contact" name="contact" type="text" aria-describedby="contact-help contact-error" placeholder={t.fields.contact.placeholder} required />
+				<p id="contact-error" class="field-error" data-message={en ? "Leave at least one way to reach you." : "請留下至少一種聯絡方式。"}></p>
 				<label for="inquiry-text">{en ? "Ideas or questions (optional)" : "合作想法或問題（選填）"}</label>
 				<textarea id="inquiry-text" name="message" rows="3" placeholder={messagePlaceholder}></textarea>
 				<div class="selection"><p>{en ? "Plans / items of interest" : "感興趣的方案／品項"}</p><p id="inquiry-selection"></p></div>
@@ -60,32 +71,74 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 	}
 	updateSelection();
 	window.addEventListener("itemsChange", updateSelection);
+
+	const required = ["organization", "name", "contact"];
+	function setFieldError(name: string, invalid: boolean) {
+		const input = form?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+		const error = document.getElementById(`${name}-error`);
+		input?.toggleAttribute("aria-invalid", invalid);
+		if (invalid) input?.setAttribute("aria-invalid", "true");
+		if (error) error.textContent = invalid ? error.dataset.message || "" : "";
+	}
+	required.forEach(name =>
+		form?.querySelector(`[name="${name}"]`)?.addEventListener("input", event => {
+			const input = event.target as HTMLInputElement;
+			if (!input.hasAttribute("aria-invalid") || !input.value.trim()) return;
+			setFieldError(name, false);
+			if (!form?.querySelector("[aria-invalid]")) showStatus("");
+		})
+	);
+	function mailLink(text: string, query = "") {
+		const link = document.createElement("a");
+		link.textContent = text;
+		link.href = `mailto:contact@sitcon.org${query}`;
+		return link;
+	}
+	function showStatus(tone: "" | "sent" | "error", ...parts: (string | Node)[]) {
+		if (!status) return;
+		status.dataset.tone = tone;
+		status.replaceChildren(...parts);
+	}
 	form?.addEventListener("submit", async event => {
 		event.preventDefault();
 		if (!button || !status || button.disabled) return;
 		const values = new FormData(form);
-		for (const name of ["organization", "name", "contact"]) {
-			if (!String(values.get(name) || "").trim()) {
-				status.textContent = en ? "Please fill in the required fields." : "請填寫必填欄位。";
-				form.querySelector<HTMLInputElement>(`[name="${name}"]`)?.focus();
-				return;
-			}
+		const missing = required.filter(name => !String(values.get(name) || "").trim());
+		required.forEach(name => setFieldError(name, missing.includes(name)));
+		if (missing.length) {
+			showStatus("error", en ? "Please fill in the required fields." : "請填寫必填欄位。");
+			form.querySelector<HTMLInputElement>(`[name="${missing[0]}"]`)?.focus();
+			return;
 		}
 		const body = new FormData();
 		const entries = { organization: "entry.1867519928", name: "entry.1660888396", contact: "entry.1209239304" };
 		for (const [name, entry] of Object.entries(entries)) body.set(entry, String(values.get(name) || "").trim());
 		const items = selectionText();
-		body.set("entry.65159086", [String(values.get("message") || "").trim(), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n"));
+		const message = [String(values.get("message") || "").trim(), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n");
+		body.set("entry.65159086", message);
 		const label = button.textContent;
 		button.disabled = true;
 		button.textContent = en ? "Sending…" : "送出中…";
-		status.textContent = "";
+		showStatus("");
 		try {
+			if (!navigator.onLine) throw new Error("offline");
 			await fetch(apiUrl, { method: "POST", mode: "no-cors", body, signal: AbortSignal.timeout(20000) });
 			// An opaque response cannot confirm acceptance. Keep the entered data for follow-up.
-			status.textContent = en ? "Request sent. To confirm receipt, please contact contact@sitcon.org." : "已傳送請求；若需確認收件，歡迎聯絡 contact@sitcon.org。";
+			showStatus("sent", en ? "Request sent. To confirm receipt, please contact " : "已傳送請求；若需確認收件，歡迎聯絡 ", mailLink("contact@sitcon.org"), en ? "." : "。");
 		} catch {
-			status.textContent = form.dataset.error || "Please try again.";
+			// Everything typed stays in the form; the email link carries the same content as a way out.
+			const text = (name: string) => String(values.get(name) || "").trim();
+			const lines = en
+				? [`Organization: ${text("organization")}`, `Name: ${text("name")}`, `Contact: ${text("contact")}`, "", message]
+				: [`單位名稱：${text("organization")}`, `如何稱呼您：${text("name")}`, `聯絡方式：${text("contact")}`, "", message];
+			const subject = en ? `SITCON 2027 sponsorship inquiry: ${text("organization")}` : `SITCON 2027 贊助洽詢：${text("organization")}`;
+			const query = `?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n").trim())}`;
+			showStatus(
+				"error",
+				`${form.dataset.error || "Please try again."}${en ? " What you typed is still here. You can also " : "。填寫的內容都還在，也可以"}`,
+				mailLink(en ? "send it by email instead" : "改用 Email 寄出（自動帶入內容）", query),
+				en ? "." : "。"
+			);
 		} finally {
 			button.disabled = false;
 			button.textContent = label;
@@ -102,11 +155,15 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		column-gap: 0.35em;
+		/* The Chinese line already ends in a full-width comma, which carries its own space. */
+		column-gap: 0;
 		font-size: clamp(1.75rem, 4.5vw, 2.75rem);
 		line-height: 1.3;
 		margin: 0 auto 2.5rem;
 		text-align: center;
+	}
+	:global(html[lang="en"]) .title {
+		column-gap: 0.35em;
 	}
 	/* Form on the left, personal sponsorship on the right, as on the previous site, but with tighter field spacing so the whole block stays short. */
 	.columns {
@@ -158,7 +215,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		line-height: 1.5;
 		color: #1d1d1f;
 		background: white;
-		border: 1px solid var(--border-light);
+		border: 1px solid #86868b;
 		border-radius: 0.5rem;
 	}
 	textarea {
@@ -202,8 +259,32 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		line-height: 1.6;
 		overflow-wrap: anywhere;
 	}
-	#form-message:empty {
+	#form-message:not(:empty) {
+		padding: 0.75rem 1rem;
+		border-radius: 0.5rem;
+		border-left: 4px solid var(--form-accent);
+		background: #eaf3fd;
+	}
+	#form-message[data-tone="error"] {
+		border-left-color: #a12b23;
+		background: #fbeeed;
+	}
+	#form-message :global(a) {
+		color: #0059b8;
+		text-underline-offset: 0.2em;
+	}
+	#form-message:empty,
+	.field-error:empty {
 		display: none;
+	}
+	.field-error {
+		margin: -0.75rem 0 1rem;
+		font-size: 0.875rem;
+		line-height: 1.5;
+		color: #a12b23;
+	}
+	input[aria-invalid] {
+		border-color: #a12b23;
 	}
 	.alternative a {
 		color: var(--form-accent);

@@ -32,7 +32,8 @@ export function getInterestedItems(): InterestedItem[] {
 
 	try {
 		const items = localStorage.getItem(INTEREST_ITEMS_KEY);
-		return items ? JSON.parse(items) : [];
+		const parsed = items ? JSON.parse(items) : [];
+		return Array.isArray(parsed) ? parsed.filter(item => typeof item?.id === "string") : [];
 	} catch (error) {
 		console.error("Error getting interested items from localStorage:", error);
 		return [];

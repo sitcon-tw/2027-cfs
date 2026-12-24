@@ -142,7 +142,9 @@ const expectedTotal = cases.reduce((total, testCase) => total + testCase.amount,
 		assert.equal(await page.locator(".empty-state h2").innerText(), t.empty_title);
 		assert.equal(await page.locator(".empty-state p").innerText(), t.empty_description);
 		assert.equal(await page.locator(".items-table").count(), 0);
-		await page.waitForFunction(() => window.quotationPrinted === true);
+		// Longer than the delay before the automatic print of a filled quotation.
+		await page.waitForTimeout(800);
+		assert.equal(await page.evaluate(() => window.quotationPrinted), undefined, "An empty quotation must not open the print dialog");
 		console.log(`PASS ${lang}: localized empty quotation`);
 	}
 	assert.deepEqual(errors, []);

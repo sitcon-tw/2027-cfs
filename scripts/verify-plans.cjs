@@ -43,7 +43,7 @@ const output = process.env.REVIEW_OUTPUT;
 		assert.ok(Math.abs(g.left - g.headerLeft) <= 1, "Header and body scroll together");
 		assert.ok(Math.abs(g.labelLeft - g.tableLeft) <= 1, "Left benefit labels remain pinned");
 		assert.ok(Math.abs(g.cornerLeft - g.tableLeft) <= 1, "Top-left label remains pinned");
-		assert.equal(g.visibleTiers, width <= 900 ? 2 : 4);
+		assert.equal(g.visibleTiers, width < 600 ? 2 : 4);
 		assert.ok(g.aligned, "Values align with their plan headings");
 		assert.ok(!g.verticalOverflow, "Use normal page scrolling, not a nested vertical scroller");
 		assert.ok(!g.pageOverflow && !g.clippedText, "Content fits without clipped prices or labels");
@@ -75,20 +75,20 @@ const output = process.env.REVIEW_OUTPUT;
 			checkGeometry(await geometry(), width);
 			await page.locator(".tier-interest-button").first().click();
 			assert.equal(await page.locator(".tier-interest-button").first().getAttribute("aria-pressed"), "true");
-			assert.ok((await page.locator("#inquiry-text").inputValue()).includes("179,000"));
+			assert.ok((await page.locator("#inquiry-selection").innerText()).includes("179,000"));
 			await page.locator(".tier-interest-button").first().click();
 			assert.equal(await page.locator(".tier-interest-button").first().getAttribute("aria-pressed"), "false");
 			await page.keyboard.press("Escape");
 			if (output && width === 390) await page.screenshot({ path: `${output}/plans-${lang ? "en" : "zh"}-${width}-first-pair.png` });
 			const visibleRow = await page.locator("#plans").evaluate(section => {
 				const bottom = section.querySelector(".plans-heading").getBoundingClientRect().bottom;
-				return [...section.querySelectorAll('[data-is-available="true"]')].find(row => {
+				return [...section.querySelectorAll('[data-popup-item-id]')].find(row => {
 					const r = row.getBoundingClientRect();
 					return r.top >= bottom && r.bottom < innerHeight;
-				})?.dataset.rowId;
+				})?.dataset.popupItemId;
 			});
 			assert.ok(visibleRow);
-			await page.locator(`#plans [data-row-id="${visibleRow}"] .row-label`).click();
+			await page.locator(`#plans [data-popup-item-id="${visibleRow}"] .row-label`).click();
 			assert.equal(await page.locator(".item-popup-bg.show").evaluate(el => el.previousElementSibling.id), `item-popup-${visibleRow}`);
 			await page.keyboard.press("Escape");
 			assert.equal(await page.locator(".popup-bg.show").count(), 0);
@@ -101,7 +101,7 @@ const output = process.env.REVIEW_OUTPUT;
 				}
 			}
 
-			console.log(`PASS ${lang || "zh/"} ${width}px: two-axis pinning, ${width <= 900 ? 2 : 4} visible plans, synchronized scrolling, readable labels and selection`);
+			console.log(`PASS ${lang || "zh/"} ${width}px: two-axis pinning, ${width < 600 ? 2 : 4} visible plans, synchronized scrolling, readable labels and selection`);
 		}
 	}
 	assert.deepEqual(errors, []);

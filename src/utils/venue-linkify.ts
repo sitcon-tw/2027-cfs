@@ -28,6 +28,18 @@ export function linkifyVenueCodes(text: string): string {
 	return result;
 }
 
+/** Link the sheet's "see here" note about account audiences to the statistics dialog. */
+export function linkifyAudience(html: string): string {
+	return html.replace("帳號受眾分布詳見此", `<a href="#stat-popup" class="audience-link">$&</a>`);
+}
+
+/** Switch from an item to the social media section of the audience statistics. */
+export function openAudienceDetails() {
+	document.querySelectorAll<HTMLElement>(".popup-bg.show").forEach(popup => window.popupCtrl("", "close", false, popup));
+	window.popupCtrl("stat-popup", "open");
+	setTimeout(() => document.getElementById("social-media-title")?.scrollIntoView({ block: "start" }), 150);
+}
+
 /**
  * Client-side function to open venue details popup and scroll to specific venue
  * This function should be attached to window object

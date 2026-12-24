@@ -9,6 +9,7 @@ interface Props {
 
 const { lang = "zh-Hant" } = Astro.props;
 const t = lang === "en" ? enQuotation : zhQuotation;
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "en/" : ""}`;
 ---
 
 <!doctype html>
@@ -43,6 +44,49 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				color: #333;
 				background: white;
 				padding: 2rem;
+			}
+
+			.toolbar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem 1rem;
+				max-width: 210mm;
+				margin: 0 auto 2rem;
+			}
+
+			.toolbar a {
+				padding: 0.5rem 0;
+				color: #0059b8;
+				text-underline-offset: 0.2em;
+			}
+
+			.toolbar button {
+				min-height: 2.75rem;
+				padding: 0.5rem 1.25rem;
+				border: 0;
+				border-radius: 9999px;
+				background: #0171e3;
+				color: white;
+				font: inherit;
+				cursor: pointer;
+			}
+
+			.toolbar button:hover {
+				background: #0160c1;
+			}
+
+			.toolbar button[hidden] {
+				display: none;
+			}
+
+			.item-expired {
+				display: inline-block;
+				padding: 0 0.5rem;
+				border-radius: 20px;
+				background: #5f5f64;
+				color: white;
 			}
 
 			.quotation-container {
@@ -101,6 +145,10 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				padding: 0.75rem;
 				text-align: left;
 				font-weight: 600;
+			}
+
+			.items-table th.numeric {
+				text-align: right;
 			}
 
 			.items-table td {
@@ -212,7 +260,7 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 			.empty-state {
 				text-align: center;
 				padding: 4rem 2rem;
-				color: #999;
+				color: #555;
 			}
 
 			.empty-state h2 {
@@ -227,6 +275,10 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 			@media print {
 				body {
 					padding: 0;
+				}
+
+				.toolbar {
+					display: none;
 				}
 
 				.quotation-container {
@@ -270,9 +322,28 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 					height: 40px;
 				}
 			}
+
+			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
+			@media screen and (max-width: 480px) {
+				.items-table :is(th, td):is(:nth-child(1), :nth-child(4)) {
+					display: none;
+				}
+
+				.items-table th {
+					white-space: nowrap;
+				}
+
+				.summary-row.total {
+					font-size: 1.25rem;
+				}
+			}
 		</style>
 	</head>
 	<body>
+		<nav class="toolbar" aria-label={t.title}>
+			<a href={home}>← {t.back}</a>
+			<button type="button" id="print" hidden>{t.print}</button>
+		</nav>
 		<div class="quotation-container">
 			<header>
 				<h1>{t.title}</h1>
@@ -287,6 +358,7 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 		<script>
 			import { localizeInterestedItems } from "../utils/plan-helper.ts";
 			import { parseDeadline } from "../utils/deadline.ts";
+			import { isDeadlinePassed } from "../utils/local-storage.ts";
 			import { quotation as zhQuotation } from "../i18n/zh-Hant.json";
 			import { quotation as enQuotation } from "../i18n/en.json";
 
@@ -307,8 +379,8 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				if (typeof window === "undefined") return [];
 
 				try {
-					const items = localStorage.getItem("interestItems");
-					return items ? JSON.parse(items) : [];
+					const items = JSON.parse(localStorage.getItem("interestItems") || "[]");
+					return Array.isArray(items) ? items.filter(item => typeof item?.id === "string") : [];
 				} catch (error) {
 					console.error("Error getting interested items from localStorage:", error);
 					return [];
@@ -331,6 +403,13 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 
 			function isPlanIncluded(price: string): boolean {
 				return price.includes("方案包含項目") || price.includes("Plan Included");
+			}
+
+			// Saved titles come from browser storage, so never treat them as markup.
+			function escapeHtml(text: string): string {
+				const span = document.createElement("span");
+				span.textContent = text;
+				return span.innerHTML;
 			}
 
 			function generateQuotation() {
@@ -379,12 +458,12 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 						<tr>
 							<td>${index + 1}</td>
 							<td>
-								<div class="item-title">${item.title}</div>
-								${deadline ? `<div class="item-deadline">${t.deadline} ${deadline}</div>` : ""}
+								<div class="item-title">${escapeHtml(item.title)}</div>
+								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
 							</td>
 							<td class="quantity-cell">1</td>
-							<td class="price-cell">${itemPrice || "—"}</td>
-							<td class="subtotal-cell">${!isPlanItem && pricePerUnit > 0 ? formatCurrency(subtotal) : itemPrice || "—"}</td>
+							<td class="price-cell">${escapeHtml(itemPrice) || "—"}</td>
+							<td class="subtotal-cell">${!isPlanItem && pricePerUnit > 0 ? formatCurrency(subtotal) : escapeHtml(itemPrice) || "—"}</td>
 						</tr>
 					`;
 					})
@@ -411,9 +490,9 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 							<tr>
 								<th style="width: 60px;">${t.number}</th>
 								<th>${t.item_name}</th>
-								<th style="width: 60px;">${t.quantity}</th>
-								<th style="width: 120px;">${t.unit_price}</th>
-								<th style="width: 120px;">${t.subtotal}</th>
+								<th class="numeric" style="width: 60px;">${t.quantity}</th>
+								<th class="numeric" style="width: 120px;">${t.unit_price}</th>
+								<th class="numeric" style="width: 120px;">${t.subtotal}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -455,6 +534,14 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 			// Generate quotation when page loads
 			document.addEventListener("DOMContentLoaded", () => {
 				generateQuotation();
+
+				// Nothing to print until something is selected.
+				if (document.querySelector(".empty-state")) return;
+				const print = document.getElementById("print");
+				if (print) {
+					print.hidden = false;
+					print.addEventListener("click", () => window.print());
+				}
 
 				// Auto-trigger print dialog after a short delay to ensure content is rendered
 				setTimeout(() => {

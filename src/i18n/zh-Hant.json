@@ -11,14 +11,18 @@
 		"langChange": "English Version",
 		"contact": "聯絡我們",
 		"export": "匯出 PDF",
-		"opendream": "開源築夢"
+		"opendream": "開源築夢",
+		"items": "贊助品項"
 	},
 	"hero": {
 		"title": "學生需舞台，產業要人才",
 		"title2": "SITCON 是兩者相遇的最佳橋樑",
 		"subtitle": "SITCON 2027 學生計算機年會",
 		"subtitle2": "贊助徵求書",
-		"image_alt": "SITCON 2026 年會國際會議廳，會眾坐滿階梯座席面向舞台"
+		"image_alt": "SITCON 2026 年會國際會議廳，會眾坐滿階梯座席面向舞台",
+		"event": "2027 年 3 月 13 日（六）・中央研究院",
+		"cta_plans": "查看贊助方案",
+		"cta_contact": "洽談合作"
 	},
 	"intro": {
 		"sentence1": "SITCON 是由學生組成、投身資訊教育與推廣開源精神的社群。",
@@ -101,7 +105,7 @@
 			"10 月": "公開宣傳、議程徵稿（預計）",
 			"01 月": "議程徵稿截止、開放索票（預計）",
 			"02 月": "公布議程表（預計）",
-			"03/13 (六)": "年會舉辦"
+			"03/13（六）": "年會舉辦"
 		},
 		"place_items": [
 			{
@@ -221,12 +225,30 @@
 		"coverage_title": "媒體報導",
 		"recognition_title": "SITCON 榮獲各界肯定",
 		"coverage": [
-			{ "source": "總統府", "alt": "總統府 · SITCON 2026" },
-			{ "source": "中央社 CNA", "alt": "中央社 · SITCON 2026" },
-			{ "source": "AI 天下（天下雜誌）", "alt": "AI 天下報導：2026 台灣 AI 影響力大獎開源貢獻獎得獎合影" },
-			{ "source": "教育部 第三屆青志獎「志能運用獎」", "alt": "SITCON 團隊於第 3 屆青志獎獲獎合影" },
-			{ "source": "第四屆 ACT 台灣敏捷大賞「年度敏捷組織」", "alt": "SITCON 團隊獲 2026 台灣敏捷大賞年度敏捷組織獎合影" },
-			{ "source": "年代 MUCH｜台灣新驕點", "alt": "年代新聞 · SITCON 2026" }
+			{
+				"source": "總統府",
+				"alt": "總統府 · SITCON 2026"
+			},
+			{
+				"source": "中央社 CNA",
+				"alt": "中央社 · SITCON 2026"
+			},
+			{
+				"source": "AI 天下（天下雜誌）",
+				"alt": "AI 天下報導：2026 台灣 AI 影響力大獎開源貢獻獎得獎合影"
+			},
+			{
+				"source": "教育部 第三屆青志獎「志能運用獎」",
+				"alt": "SITCON 團隊於第 3 屆青志獎獲獎合影"
+			},
+			{
+				"source": "第四屆 ACT 台灣敏捷大賞「年度敏捷組織」",
+				"alt": "SITCON 團隊獲 2026 台灣敏捷大賞年度敏捷組織獎合影"
+			},
+			{
+				"source": "年代 MUCH｜台灣新驕點",
+				"alt": "年代新聞 · SITCON 2026"
+			}
 		]
 	},
 	"plans": {
@@ -255,7 +277,12 @@
 			"appointment_exposure": "約專曝光",
 			"logo_exposure": "Logo 曝光",
 			"not_available": "—"
-		}
+		},
+		"selected": "已加入",
+		"included": "包含",
+		"not_included": "未包含",
+		"booth_single": "標準",
+		"booth_multiple": "{count} 倍大"
 	},
 	"items": {
 		"title": "探索合作方式",
@@ -273,7 +300,8 @@
 		"downloadQuote": "下載報價單",
 		"viewPlanDetails": "檢視方案詳情",
 		"contactUs": "聯絡我們",
-		"subtotal": "小計"
+		"subtotal": "小計",
+		"noInterestedItemsHint": "在方案按「感興趣」，或在品項按「＋」，就會加到這裡。"
 	},
 	"opendream": {
 		"independent_note": "開源築夢計畫可獨立贊助，無須購買分級方案。",
@@ -301,7 +329,7 @@
 		"price_note": "方案內容與金額仍在規劃中，以正式公告為準。",
 		"popup_label": "計畫完整說明",
 		"popup": {
-			"title": "開源築夢計畫完整說明",
+			"title": ["開源築夢計畫", "完整說明"],
 			"hero": {
 				"headline": "讓每位想來的學生都能走進 SITCON",
 				"description": "SITCON 年會免費，但交通與住宿仍可能阻擋學生參與。企業的支持，能讓更多學生走進年會，接觸資訊社群與產業交流。"
@@ -432,7 +460,8 @@
 			"deep": "深耕級",
 			"forward": "前瞻級",
 			"sprout": "新芽級"
-		}
+		},
+		"expired": "已截止"
 	},
 	"addons": {
 		"title": "加購項目",
@@ -491,7 +520,7 @@
 		"title": "最大的學生社群",
 		"stats": [
 			{
-				"number": "15000",
+				"number": "15,000",
 				"label": "參與人次"
 			},
 			{
@@ -507,7 +536,7 @@
 				"label": "場夏令營"
 			},
 			{
-				"number": "1500",
+				"number": "1,500",
 				"label": "熱愛資訊的志工人次"
 			}
 		],
@@ -540,7 +569,7 @@
 		"popup": {
 			"title": "相關統計資料",
 			"chart": {
-				"unit": "人數",
+				"unit": "人",
 				"attender_role_title": "2026 報名者身份分佈",
 				"programming_level_title": "2026 報名者軟體開發程度分佈",
 				"attender_role": {
@@ -719,7 +748,10 @@
 		],
 		"non_numeric_note": "部分項目包含於贊助方案中，總計僅計算單獨販售項目與方案費用",
 		"organization": "SITCON 學生計算機年會 Students' Information Technology Conference",
-		"generated_note": "本報價單於 {date} 由系統自動生成"
+		"generated_note": "本報價單於 {date} 由系統自動生成",
+		"expired": "已截止",
+		"back": "返回贊助徵求書",
+		"print": "列印／存成 PDF"
 	},
 	"footer": {
 		"collaboration": "後續合作",

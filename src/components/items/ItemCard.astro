@@ -26,11 +26,13 @@ if (!displayPrice && isItemInAnyPlan(card.id)) {
 const currentDescription = getItemDescription(card, selectedCategory);
 
 // Keep purpose-specific copy available while the purpose controls reorder items.
+// Rendered here so switching the purpose shows the same formatting as the initial description.
+const render = (text: string) => (text ? (marked.parse(text) as string) : "");
 const descriptionData = JSON.stringify({
-	all: card.global_description,
-	talent_recruitment: card.talent_recruitment,
-	brand_exposure: card.brand_exposure,
-	product_promotion: card.product_promotion
+	all: render(card.global_description),
+	talent_recruitment: render(card.talent_recruitment),
+	brand_exposure: render(card.brand_exposure),
+	product_promotion: render(card.product_promotion)
 });
 
 const options = getItemOptions(card);
@@ -53,10 +55,10 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 	<div class="card-image">
 		{
 			card.image ? (
-				<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${card.image}`} alt={card.image_description || card.name} />
+				<img src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/items/${card.image}`} alt={card.image_description || card.name} loading="lazy" decoding="async" />
 			) : (
 				<div class="placeholder-image">
-					<img src={Stone.src} alt="No Image" />
+					<img src={Stone.src} alt="" loading="lazy" />
 				</div>
 			)
 		}
@@ -73,7 +75,7 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 			}
 			{
 				displayDeadline && (
-					<div class="deadline-tag">
+					<div class="deadline-tag" data-deadline-tag={card.deadline} data-expired-label={t.expired}>
 						{displayDeadline} {t.deadline}
 					</div>
 				)
@@ -82,7 +84,11 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 	</div>
 	<div class="card-content">
 		<div class="title-row">
-			<h3>{card.name}</h3>
+			<h3>
+				<button type="button" class="card-open" aria-haspopup="dialog">
+					{card.name}
+				</button>
+			</h3>
 			{!isSoldOut && <ItemAddButton id={card.id} title={card.name} image={card.image || ""} price={card.price || ""} deadline={card.deadline || ""} popupId={`item-popup-${card.id}`} lang={lang} />}
 		</div>
 		{
@@ -102,6 +108,31 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 		background-color: var(--white);
 		border-radius: 0.75rem;
 		overflow: hidden;
+	}
+
+	.card-open {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		text-wrap: pretty;
+		cursor: pointer;
+	}
+
+	.card-open:focus-visible {
+		outline: 2px solid #74bf50;
+		outline-offset: 3px;
+		border-radius: 0.25rem;
+	}
+
+	@media (hover: hover) {
+		.card:hover .card-open {
+			text-decoration: underline;
+			text-decoration-thickness: 1px;
+			text-underline-offset: 0.2em;
+		}
 	}
 
 	.card[hidden] {
@@ -165,8 +196,13 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 		font-weight: 500;
 	}
 
+	.deadline-tag.is-expired {
+		background-color: #5f5f64;
+		color: var(--white);
+	}
+
 	.sold-out-tag {
-		background-color: #999;
+		background-color: #5f5f64;
 		color: var(--white);
 		padding: 0.1rem 0.7rem;
 		border-radius: 20px;
@@ -196,6 +232,7 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		gap: 0.75rem;
 		margin-bottom: 1rem;
 	}
 

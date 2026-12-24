@@ -73,6 +73,17 @@ const items = itemsUnsorted.sort((a, b) => {
 			}
 		});
 
+	// Tabbing into the clipped part of the catalog opens it, so focus never lands on a card nobody can see.
+	cardsContainer?.addEventListener("focusin", event => {
+		if (isExpanded || !canExpand || !(event.target instanceof HTMLElement)) return;
+		if (event.target.getBoundingClientRect().bottom <= cardsContainer.getBoundingClientRect().bottom && cardsContainer.scrollTop === 0) return;
+		const target = event.target;
+		cardsContainer.scrollTop = 0;
+		isExpanded = true;
+		applyExpandState();
+		requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+	});
+
 	const getVisibleCards = (cards: HTMLElement[]): HTMLElement[] => cards.filter(card => !card.hidden);
 
 	const cards = Array.from(document.querySelectorAll<HTMLElement>("#item-catalog [data-card-id]"));
@@ -111,7 +122,8 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (!description || !descriptionData) return;
 		try {
 			const descriptions = JSON.parse(descriptionData);
-			description.textContent = descriptions[purpose] || descriptions.all || "";
+			// Same build-time HTML as the initial card description.
+			description.innerHTML = descriptions[purpose] || descriptions.all || "";
 		} catch {
 			// Keep the rendered description if stored data is invalid.
 		}
@@ -119,7 +131,7 @@ const items = itemsUnsorted.sort((a, b) => {
 
 	const getCardsPerRowThreshold = () => {
 		const width = window.innerWidth;
-		if (width <= 768) {
+		if (width <= 600) {
 			return 2;
 		} else if (width <= 1024) {
 			return 4;
@@ -189,6 +201,11 @@ const items = itemsUnsorted.sort((a, b) => {
 	const updateInterestButton = () => {
 		const items = getInterestedItems();
 		const countElement = document.querySelector(".interest-count");
+		const button = document.getElementById("interestButton");
+		if (button) {
+			button.dataset.label ||= button.getAttribute("aria-label") || "";
+			button.setAttribute("aria-label", items.length ? `${button.dataset.label} (${items.length})` : button.dataset.label);
+		}
 
 		if (countElement) {
 			if (items.length > 0) {
@@ -199,14 +216,25 @@ const items = itemsUnsorted.sort((a, b) => {
 		}
 	};
 
+	const expiredLabel = document.documentElement.lang === "en" ? "Deadline passed" : "已截止";
+
+	// The page is built ahead of time, so deadlines that have passed since are marked when it is viewed.
+	document.querySelectorAll<HTMLElement>("[data-deadline-tag]").forEach(tag => {
+		if (!isDeadlinePassed(tag.dataset.deadlineTag || "")) return;
+		tag.textContent = tag.dataset.expiredLabel || expiredLabel;
+		tag.classList.add("is-expired");
+	});
+
 	const renderInterestItemsList = () => {
 		const items = localizeInterestedItems(getInterestedItems(), document.documentElement.lang);
 		const listContainer = document.getElementById("interestItemsList");
 
 		if (!listContainer) return;
 
+		document.getElementById("interestPopover")?.classList.toggle("is-empty", items.length === 0);
 		if (items.length === 0) {
-			listContainer.innerHTML = `<div class="empty-state">${document.querySelector("[data-i18n-no-items]")?.textContent}</div>`;
+			const empty = document.getElementById("emptyListTemplate") as HTMLTemplateElement | null;
+			listContainer.replaceChildren(...(empty ? [empty.content.cloneNode(true)] : []));
 			return;
 		}
 
@@ -225,6 +253,12 @@ const items = itemsUnsorted.sort((a, b) => {
 			const titleSpan = document.createElement("span");
 			titleSpan.className = "item-title";
 			titleSpan.textContent = item.title;
+			if (isDeadlinePassed(item.deadline)) {
+				const expired = document.createElement("span");
+				expired.className = "item-expired";
+				expired.textContent = expiredLabel;
+				titleSpan.appendChild(expired);
+			}
 
 			const removeButton = document.createElement("button");
 			removeButton.type = "button";
@@ -265,7 +299,11 @@ const items = itemsUnsorted.sort((a, b) => {
 			button.addEventListener("click", e => {
 				e.stopPropagation();
 				const itemId = button.getAttribute("data-item-id") || "";
+				const index = Array.from(removeButtons).indexOf(button);
 				removeInterestedItem(itemId);
+				// The list is rebuilt, so hand focus to the neighbouring entry, or back to the button when none is left.
+				const rest = listContainer.querySelectorAll<HTMLElement>(".remove-item");
+				(rest[Math.min(index, rest.length - 1)] || document.getElementById("interestButton"))?.focus({ preventScroll: true });
 			});
 		});
 	};
@@ -304,15 +342,23 @@ const items = itemsUnsorted.sort((a, b) => {
 	const openPopover = () => {
 		if (interestPopover) {
 			renderInterestItemsList();
+			updateViewPlanButtonText();
 			interestPopover.classList.add("active");
+			interestButton?.setAttribute("aria-expanded", "true");
 		}
 	};
 
 	const closePopover = () => {
 		if (interestPopover) {
 			interestPopover.classList.remove("active");
+			interestButton?.setAttribute("aria-expanded", "false");
 		}
 	};
+
+	interestPopover?.querySelector(".popover-close")?.addEventListener("click", () => {
+		closePopover();
+		interestButton?.focus({ preventScroll: true });
+	});
 
 	if (interestButton) {
 		interestButton.addEventListener("click", e => {
@@ -352,7 +398,7 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (target.closest(".view-plan-btn")) {
 			e.preventDefault();
 
-			if (hasVisitedPlans) {
+			if (shouldContact()) {
 				// Navigate to Form section if user has already visited Plans
 				const formSection = document.getElementById("form");
 				if (formSection) {
@@ -374,11 +420,17 @@ const items = itemsUnsorted.sort((a, b) => {
 		}
 	});
 
-	document.addEventListener("keydown", e => {
-		if (e.key === "Escape") {
+	// Escape closes the list first; an item dialog underneath stays open until the next press.
+	document.addEventListener(
+		"keydown",
+		e => {
+			if (e.key !== "Escape" || !interestPopover?.classList.contains("active")) return;
+			e.stopImmediatePropagation();
 			closePopover();
-		}
-	});
+			interestButton?.focus({ preventScroll: true });
+		},
+		{ capture: true }
+	);
 
 	updateInterestButton();
 	syncAllAddButtons();
@@ -392,10 +444,13 @@ const items = itemsUnsorted.sort((a, b) => {
 	const viewPlanDetailsText = document.getElementById("viewPlanBtnText")?.textContent || "檢視方案詳情";
 	const contactUsText = document.documentElement.lang === "en" ? "Contact us" : "聯絡我們";
 
+	// Someone who has seen the plans, or already saved one, needs the form next.
+	const shouldContact = () => getInterestedItems().length > 0 && (hasVisitedPlans || getInterestedItems().some(item => /^(tier|opendream)-/.test(item.id)));
+
 	const updateViewPlanButtonText = () => {
 		const viewPlanBtnText = document.getElementById("viewPlanBtnText");
 		if (viewPlanBtnText) {
-			if (hasVisitedPlans) {
+			if (shouldContact()) {
 				viewPlanBtnText.textContent = contactUsText;
 			} else {
 				viewPlanBtnText.textContent = viewPlanDetailsText;

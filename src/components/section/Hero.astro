@@ -1,5 +1,6 @@
 ---
 const { t } = Astro.props;
+import Button from "../Button.astro";
 import IntroImg from "@assets/img/intro.webp";
 ---
 
@@ -8,6 +9,13 @@ import IntroImg from "@assets/img/intro.webp";
 		<img class="aos aos-fadeIn" src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/SITCON.svg`} alt="" />
 		<h2 class="aos aos-fadeZoom">{t.title}<br />{t.title2}</h2>
 		<p class="aos aos-fadeIn">{t.subtitle}<br />{t.subtitle2}</p>
+		<div class="hero-actions aos aos-fadeIn">
+			<p class="event">{t.event}</p>
+			<div class="buttons">
+				<Button href="#plans" color="#0171e3" hoverColor="color-mix(in srgb, #0171e3 85%, black)">{t.cta_plans}</Button>
+				<Button href="#form" color="#e8e8ed" hoverColor="#d0d0d5" textColor="var(--black)" hoverTextColor="#000">{t.cta_contact}</Button>
+			</div>
+		</div>
 	</div>
 	<img src={IntroImg.src} class="coverImg" alt={t.image_alt} />
 </section>
@@ -17,7 +25,8 @@ import IntroImg from "@assets/img/intro.webp";
 		position: relative;
 		min-height: 100svh;
 		text-align: center;
-		padding: 1rem 0;
+		/* Clears the fixed navbar when the content fills a small screen. */
+		padding: 4.5rem 0 1.5rem;
 		color: var(--black);
 	}
 
@@ -35,7 +44,8 @@ import IntroImg from "@assets/img/intro.webp";
 	}
 
 	h2 {
-		font-size: 4rem;
+		/* Scales with the width so the second line fits whole instead of dropping its last character. */
+		font-size: clamp(2rem, 6.1vw, 4rem);
 		line-height: 1.2;
 	}
 
@@ -43,6 +53,22 @@ import IntroImg from "@assets/img/intro.webp";
 		font-size: 1.5rem;
 		line-height: 1.33;
 		transition-delay: 0.5s;
+	}
+
+	.hero-actions {
+		gap: 1.25rem;
+	}
+
+	.event {
+		text-wrap: balance;
+		color: var(--gray);
+		line-height: 1.5;
+	}
+
+	.buttons {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 0.75rem;
 	}
 
 	.aos-fadeIn {
@@ -61,10 +87,6 @@ import IntroImg from "@assets/img/intro.webp";
 	}
 
 	@media screen and (max-width: 50rem) {
-		h2 {
-			font-size: 3rem;
-		}
-
 		p.aos-fadeIn {
 			font-size: 1.25rem;
 		}
@@ -73,6 +95,28 @@ import IntroImg from "@assets/img/intro.webp";
 	@media screen and (max-width: 36rem) {
 		h2 {
 			font-size: 2rem;
+		}
+
+		p.aos-fadeIn {
+			font-size: 1rem;
+		}
+	}
+
+	/* Landscape phones: keep the title and both actions on the first screen, clear of the navbar. */
+	@media screen and (max-height: 500px) {
+		section,
+		div {
+			gap: 0.75rem;
+		}
+
+		#hero > div > img {
+			height: 2rem;
+			width: auto;
+		}
+
+		h2 {
+			margin-bottom: 0;
+			font-size: clamp(1.5rem, 4vw, 2.25rem);
 		}
 
 		p.aos-fadeIn {
@@ -89,6 +133,11 @@ import IntroImg from "@assets/img/intro.webp";
 	@media print {
 		section {
 			height: unset;
+			padding: 1rem 0;
+		}
+
+		.buttons {
+			display: none;
 		}
 
 		#hero > div {
