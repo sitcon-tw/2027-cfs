@@ -31,7 +31,7 @@ const items: Record<string, ItemDataRaw> = itemData as Record<string, ItemDataRa
  */
 export function findItemByNameOrId(itemNameOrId: string): { itemId: string; itemData: ItemDataRaw; subItemData?: ItemDataRaw["sub"][0] } | null {
 	// First try direct ID match
-	if (items[itemNameOrId]) {
+	if (Object.hasOwn(items, itemNameOrId)) {
 		return { itemId: itemNameOrId, itemData: items[itemNameOrId] };
 	}
 

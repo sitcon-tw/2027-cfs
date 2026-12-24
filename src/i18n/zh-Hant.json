@@ -758,7 +758,7 @@
 		"print": "列印／存成 PDF",
 		"expired_total_note": "含 {count} 項已截止品項（{amount}），請與團隊確認。",
 		"empty_action": "查看贊助方案",
-		"includes": "包含：",
+		"includes": "方案內含權益",
 		"inquire": "以這份清單洽詢"
 	},
 	"footer": {

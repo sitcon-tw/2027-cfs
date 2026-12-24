@@ -21,7 +21,8 @@ import IntroImg from "@assets/img/intro.webp";
 				<Button href="#form" color="#e8e8ed" hoverColor="#d0d0d5" textColor="var(--black)" hoverTextColor="#000">{t.cta_contact}</Button>
 			</div>
 		</div>
-		<dl class="proof aos aos-fadeIn" aria-label={review.title}>
+		<p class="proof-title aos aos-fadeIn" id="hero-proof-title">{review.title}</p>
+		<dl class="proof aos aos-fadeIn" aria-labelledby="hero-proof-title">
 			{
 				proof.map(stat => (
 					<div>
@@ -85,9 +86,16 @@ import IntroImg from "@assets/img/intro.webp";
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 1.5rem;
 		width: min(100%, 40rem);
-		margin-top: 1rem;
-		padding-top: 1.75rem;
+		margin-top: -0.5rem;
+	}
+
+	.proof-title {
+		width: min(100%, 40rem);
+		margin-top: 0.75rem;
+		padding-top: 1.25rem;
 		border-top: 1px solid var(--border-light);
+		font-size: 0.9375rem;
+		font-weight: 700;
 	}
 
 	.proof div {
@@ -147,8 +155,6 @@ import IntroImg from "@assets/img/intro.webp";
 
 		.proof {
 			gap: 0.75rem;
-			margin-top: 0;
-			padding-top: 1.25rem;
 		}
 
 		.proof dt {
@@ -167,7 +173,8 @@ import IntroImg from "@assets/img/intro.webp";
 			gap: 0.75rem;
 		}
 
-		.proof {
+		.proof,
+		.proof-title {
 			display: none;
 		}
 
@@ -199,7 +206,8 @@ import IntroImg from "@assets/img/intro.webp";
 		}
 
 		.buttons,
-		.proof {
+		.proof,
+		.proof-title {
 			display: none;
 		}
 
@@ -218,7 +226,8 @@ import IntroImg from "@assets/img/intro.webp";
 
 		.coverImg {
 			display: block;
-			height: 350pt;
+			/* Leaves room for the date line, so the photo stays on the cover page in both languages. */
+			height: 300pt;
 			max-width: 100%;
 			object-fit: cover;
 		}

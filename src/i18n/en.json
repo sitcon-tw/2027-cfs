@@ -296,7 +296,7 @@
 		"showLess": "Show Less",
 		"interestedItems": "Interested Items",
 		"noInterestedItems": "No items saved yet",
-		"shareInterestedItemsText": "You can send your selected items with the contact form.",
+		"shareInterestedItemsText": "Your selected items are attached to the contact form automatically.",
 		"introduction": "Introduction",
 		"downloadQuote": "Open quote",
 		"viewPlanDetails": "View Plan Details",
@@ -767,7 +767,7 @@
 		"print": "Print / save as PDF",
 		"expired_total_note": "Includes {count} past the deadline ({amount}); please check with our team.",
 		"empty_action": "View plans",
-		"includes": "Includes: ",
+		"includes": "Included benefits",
 		"inquire": "Inquire with this list"
 	},
 	"footer": {

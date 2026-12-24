@@ -89,10 +89,16 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 			}
 
 			.item-benefits {
-				margin-top: 0.25rem;
+				columns: 2;
+				column-gap: 1.5rem;
+				margin: 0.25rem 0 0 1rem;
 				font-size: 0.85rem;
-				line-height: 1.7;
+				line-height: 1.6;
 				color: #555;
+			}
+
+			.item-benefits li {
+				break-inside: avoid;
 			}
 
 			.item-exclusive {
@@ -318,6 +324,39 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 					padding: 0;
 				}
 
+				.summary-section,
+				.notes,
+				.footer {
+					break-inside: avoid;
+				}
+
+				header,
+				.quotation-info,
+				.items-table {
+					margin-bottom: 1rem;
+				}
+
+				.summary-section,
+				.notes,
+				.footer {
+					margin-top: 1rem;
+					padding: 0.75rem 1rem;
+				}
+
+				.items-table :is(th, td) {
+					padding-block: 0.4rem;
+				}
+
+				.item-benefits {
+					font-size: 0.78rem;
+					line-height: 1.4;
+				}
+
+				.notes li {
+					margin-block: 0.1rem;
+					font-size: 0.9rem;
+				}
+
 				.toolbar {
 					display: none;
 				}
@@ -366,6 +405,10 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
 			@media screen and (max-width: 480px) {
+				.item-benefits {
+					columns: 1;
+				}
+
 				.items-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(4)) {
 					display: none;
 				}
@@ -402,7 +445,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 		<script>
 			import { getPlanBenefits, isExclusiveItem, localizeInterestedItems } from "../utils/plan-helper.ts";
 			import { parseDeadline } from "../utils/deadline.ts";
-			import { isDeadlinePassed } from "../utils/local-storage.ts";
+			import { getInterestedItems, isDeadlinePassed } from "../utils/local-storage.ts";
 			import { quotation as zhQuotation, plans as zhPlans, global as zhGlobal } from "../i18n/zh-Hant.json";
 			import { quotation as enQuotation, plans as enPlans, global as enGlobal } from "../i18n/en.json";
 
@@ -412,27 +455,6 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 			const home = document.querySelector<HTMLAnchorElement>(".toolbar a")!.href;
 			const plansText = lang === "en" ? enPlans : zhPlans;
 			const globalText = lang === "en" ? enGlobal : zhGlobal;
-
-			interface InterestedItem {
-				id: string;
-				title: string;
-				category: string;
-				image: string;
-				deadline: string;
-				price?: string;
-			}
-
-			function getInterestedItems(): InterestedItem[] {
-				if (typeof window === "undefined") return [];
-
-				try {
-					const items = JSON.parse(localStorage.getItem("interestItems") || "[]");
-					return Array.isArray(items) ? items.filter(item => typeof item?.id === "string") : [];
-				} catch (error) {
-					console.error("Error getting interested items from localStorage:", error);
-					return [];
-				}
-			}
 
 			function formatPrice(price: string): number {
 				// Check if price starts with $ or NT$ (numeric price)
@@ -512,7 +534,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 							<td>${index + 1}</td>
 							<td>
 								<div class="item-title">${escapeHtml(item.title)}</div>
-								${benefits.length ? `<div class="item-benefits">${t.includes}${benefits.map(escapeHtml).join(lang === "en" ? "; " : "、")}</div>` : ""}
+								${benefits.length ? `<ul class="item-benefits" aria-label="${t.includes}">${benefits.map(benefit => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul>` : ""}
 								${isExclusiveItem(item.id) ? `<span class="item-exclusive">${globalText.exclusive}</span>` : ""}
 								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(item.deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
 							</td>
