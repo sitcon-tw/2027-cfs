@@ -1,6 +1,11 @@
 ---
-const { t } = Astro.props;
+const { t, lang } = Astro.props;
+import { about as zhAbout } from "../../i18n/zh-Hant.json";
+import { about as enAbout } from "../../i18n/en.json";
 import Button from "../Button.astro";
+const { review } = lang === "en" ? enAbout : zhAbout;
+// The reach and recruiting figures a sponsor looks for first; the full review follows further down.
+const proof = [review.stats[0], review.stats[2], review.stats[3]];
 import IntroImg from "@assets/img/intro.webp";
 ---
 
@@ -16,6 +21,16 @@ import IntroImg from "@assets/img/intro.webp";
 				<Button href="#form" color="#e8e8ed" hoverColor="#d0d0d5" textColor="var(--black)" hoverTextColor="#000">{t.cta_contact}</Button>
 			</div>
 		</div>
+		<dl class="proof aos aos-fadeIn" aria-label={review.title}>
+			{
+				proof.map(stat => (
+					<div>
+						<dt>{[stat.label, stat.note].filter(Boolean).join(lang === "en" ? " " : "")}</dt>
+						<dd>{stat.number}</dd>
+					</div>
+				))
+			}
+		</dl>
 	</div>
 	<img src={IntroImg.src} class="coverImg" alt={t.image_alt} />
 </section>
@@ -65,6 +80,35 @@ import IntroImg from "@assets/img/intro.webp";
 		line-height: 1.5;
 	}
 
+	.proof {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.5rem;
+		width: min(100%, 40rem);
+		margin-top: 1rem;
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--border-light);
+	}
+
+	.proof div {
+		flex-direction: column-reverse;
+		justify-content: flex-end;
+		gap: 0.25rem;
+	}
+
+	.proof dt {
+		color: var(--gray);
+		font-size: 0.9375rem;
+		line-height: 1.4;
+		text-wrap: balance;
+	}
+
+	.proof dd {
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+
 	.buttons {
 		flex-direction: row;
 		flex-wrap: wrap;
@@ -100,6 +144,20 @@ import IntroImg from "@assets/img/intro.webp";
 		p.aos-fadeIn {
 			font-size: 1rem;
 		}
+
+		.proof {
+			gap: 0.75rem;
+			margin-top: 0;
+			padding-top: 1.25rem;
+		}
+
+		.proof dt {
+			font-size: 0.8125rem;
+		}
+
+		.proof dd {
+			font-size: 1.375rem;
+		}
 	}
 
 	/* Landscape phones: keep the title and both actions on the first screen, clear of the navbar. */
@@ -107,6 +165,10 @@ import IntroImg from "@assets/img/intro.webp";
 		section,
 		div {
 			gap: 0.75rem;
+		}
+
+		.proof {
+			display: none;
 		}
 
 		#hero > div > img {
@@ -136,7 +198,8 @@ import IntroImg from "@assets/img/intro.webp";
 			padding: 1rem 0;
 		}
 
-		.buttons {
+		.buttons,
+		.proof {
 			display: none;
 		}
 

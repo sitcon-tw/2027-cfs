@@ -118,7 +118,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 	window.addEventListener("itemsChange", onAnswersChanged);
 	form?.addEventListener("submit", async event => {
 		event.preventDefault();
-		if (!button || !status || button.disabled) return;
+		if (!button || !status || sending) return;
 		const values = new FormData(form);
 		const missing = required.filter(name => !String(values.get(name) || "").trim());
 		required.forEach(name => setFieldError(name, missing.includes(name)));
@@ -131,11 +131,13 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		const entries = { organization: "entry.1867519928", name: "entry.1660888396", contact: "entry.1209239304" };
 		for (const [name, entry] of Object.entries(entries)) body.set(entry, String(values.get(name) || "").trim());
 		const items = selectionText();
+		const count = getInterestedItems().length;
 		const message = [String(values.get("message") || "").trim(), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n");
 		body.set("entry.65159086", message);
 		sending = true;
 		changedWhileSending = false;
-		button.disabled = true;
+		// Not `disabled`: that would drop keyboard focus to the top of the page.
+		button.setAttribute("aria-disabled", "true");
 		button.setAttribute("aria-busy", "true");
 		button.textContent = en ? "Sending…" : "送出中…";
 		showStatus("");
@@ -146,7 +148,6 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 			// An opaque response cannot confirm acceptance. Keep the entered data for follow-up.
 			const heading = document.createElement("strong");
 			heading.textContent = en ? "Request sent. Thank you!" : "已傳送請求，謝謝您！";
-			const count = getInterestedItems().length;
 			const attached = count ? (en ? `${count === 1 ? "Your selected plan / item was" : `Your ${count} selected plans / items were`} included. ` : `已附上 ${count} 項感興趣的方案／品項。`) : "";
 			showStatus("sent", heading, attached, en ? "To confirm receipt, please contact " : "若需確認收件，歡迎聯絡 ", mailLink("contact@sitcon.org"), en ? "." : "。");
 			sent = true;
@@ -166,7 +167,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 			);
 		} finally {
 			sending = false;
-			button.disabled = false;
+			button.removeAttribute("aria-disabled");
 			button.removeAttribute("aria-busy");
 			setSent(sent && !changedWhileSending);
 		}

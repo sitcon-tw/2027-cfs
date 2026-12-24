@@ -120,7 +120,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 										row.name
 									)}
 								</div>
-								{row.values.map(value => {
+								{row.values.map((value, tierIndex) => {
 									const isAvailable = value.quantity && value.quantity !== "";
 									const isCheckmark = value.quantity === "O" || value.quantity === "o";
 
@@ -145,7 +145,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 									}
 
 									return (
-										<div class="plan-cell" data-item-id={value.itemId} role="cell">
+										<div class="plan-cell" data-item-id={value.itemId} data-tier={tiers[tierIndex].id} role="cell">
 											{isCheckmark ? (
 												<div class="cell-main cell-check">
 													<Check aria-hidden="true" />
@@ -337,6 +337,9 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 				button.setAttribute("aria-pressed", String(selected));
 				const label = button.querySelector(".tier-interest-label");
 				if (label && button instanceof HTMLElement) label.textContent = (selected ? button.dataset.selectedLabel : button.dataset.defaultLabel) || "";
+				// Tint the whole column, so the choice stays visible while reading down the table.
+				button.closest(".tier-column")?.classList.toggle("is-selected", selected);
+				plans?.querySelectorAll(`.plan-cell[data-tier="${tierName}"]`).forEach(cell => cell.classList.toggle("is-selected", selected));
 				if (selected) {
 					button.classList.add("interested");
 				} else {
@@ -569,6 +572,9 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 	.cell-none {
 		color: var(--gray);
 	}
+	.is-selected {
+		background-color: #edf7e8;
+	}
 	.plan-cell.highlighted {
 		color: #3b7a1f;
 		font-weight: 600;
@@ -576,6 +582,9 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 	.plan-row[data-popup-item-id]:hover,
 	.plan-row[data-popup-item-id]:hover .row-label {
 		background: var(--container);
+	}
+	.plan-row[data-popup-item-id]:hover .is-selected {
+		background-color: #dff0d6;
 	}
 	.plan-row[data-popup-item-id] {
 		cursor: pointer;

@@ -10,7 +10,7 @@
 		"plan": "Plans",
 		"langChange": "中文",
 		"contact": "Contact Us",
-		"export": "Export PDF",
+		"export": "PDF overview",
 		"opendream": "Open Dream",
 		"items": "Items"
 	},
@@ -766,7 +766,9 @@
 		"back": "Back to the prospectus",
 		"print": "Print / save as PDF",
 		"expired_total_note": "Includes {count} past the deadline ({amount}); please check with our team.",
-		"empty_action": "View plans"
+		"empty_action": "View plans",
+		"includes": "Includes: ",
+		"inquire": "Inquire with this list"
 	},
 	"footer": {
 		"collaboration": "Future Collaboration",

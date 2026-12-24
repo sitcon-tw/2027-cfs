@@ -80,8 +80,14 @@ const items = itemsUnsorted.sort((a, b) => {
 		const target = event.target;
 		cardsContainer.scrollTop = 0;
 		isExpanded = true;
+		// Open at once: while the height animates, scrolling would move the clipped container instead of the page.
+		cardsContainer.classList.add("is-collapsing");
 		applyExpandState();
-		requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+		requestAnimationFrame(() => {
+			cardsContainer.scrollTop = 0;
+			window.scrollPageTo(target, { offset: -window.innerHeight / 2 });
+			cardsContainer.classList.remove("is-collapsing");
+		});
 	});
 
 	const getVisibleCards = (cards: HTMLElement[]): HTMLElement[] => cards.filter(card => !card.hidden);
@@ -160,6 +166,8 @@ const items = itemsUnsorted.sort((a, b) => {
 	};
 
 	filterButtons.forEach(button => {
+		// The English formats sit in a swipeable row; bring a half-hidden one fully into view.
+		button.addEventListener("focus", () => button.matches(":focus-visible") && button.scrollIntoView({ inline: "center", block: "nearest" }));
 		button.addEventListener("click", () => {
 			const value = button.dataset.filterValue!;
 			if (button.dataset.filterGroup === "purpose") selectedPurpose = selectedPurpose === value ? "all" : value;
@@ -371,7 +379,9 @@ const items = itemsUnsorted.sort((a, b) => {
 
 		// Keep selection uninterrupted while any item popup is open.
 		const isSelecting = document.querySelector(".item-popup-bg.show");
-		if (currentCount > previousInterestCount && !isSelecting) {
+		// On small screens the list hangs above its bar; without the bar in view it would cover the form.
+		const barHidden = window.innerWidth <= 1024 && !isButtonVisible;
+		if (currentCount > previousInterestCount && !isSelecting && !barHidden) {
 			setTimeout(() => openPopover(), 0);
 		}
 
@@ -386,6 +396,8 @@ const items = itemsUnsorted.sort((a, b) => {
 			renderInterestItemsList();
 			updateViewPlanButtonText();
 			interestPopover.classList.add("active");
+			const content = interestPopover.querySelector<HTMLElement>(".popover-content");
+			if (content) content.classList.toggle("is-scrollable", content.scrollHeight > content.clientHeight + 1);
 			interestButton?.setAttribute("aria-expanded", "true");
 		}
 	};
@@ -397,9 +409,23 @@ const items = itemsUnsorted.sort((a, b) => {
 		}
 	};
 
+	/** Back to the list's button, or to the nearest visible control when an empty list has no bar on small screens. */
+	const focusAfterClose = () => {
+		const inView = (el: HTMLElement) => {
+			const { top, bottom } = el.getBoundingClientRect();
+			return el.checkVisibility() && top >= 0 && bottom <= window.innerHeight;
+		};
+		const target = interestButton?.checkVisibility({ visibilityProperty: true })
+			? interestButton
+			: document.querySelector<HTMLElement>(".popup-bg.show .close-btn") ||
+				Array.from(document.querySelectorAll<HTMLElement>(".tier-interest-button, [data-filter-group], .card-open")).find(inView) ||
+				document.querySelector<HTMLElement>(".hamburger");
+		target?.focus({ preventScroll: true });
+	};
+
 	interestPopover?.querySelector(".popover-close")?.addEventListener("click", () => {
 		closePopover();
-		interestButton?.focus({ preventScroll: true });
+		focusAfterClose();
 	});
 
 	if (interestButton) {
@@ -471,7 +497,7 @@ const items = itemsUnsorted.sort((a, b) => {
 			// The list also opens by itself after saving a plan; focus is still on the plan then, so leave it there.
 			const wasInside = interestPopover.contains(document.activeElement);
 			closePopover();
-			if (wasInside) interestButton?.focus({ preventScroll: true });
+			if (wasInside) focusAfterClose();
 		},
 		{ capture: true }
 	);

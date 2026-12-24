@@ -10,7 +10,7 @@
 		"plan": "贊助方案",
 		"langChange": "English Version",
 		"contact": "聯絡我們",
-		"export": "匯出 PDF",
+		"export": "PDF 簡介",
 		"opendream": "開源築夢",
 		"items": "贊助品項"
 	},
@@ -757,7 +757,9 @@
 		"back": "返回贊助徵求書",
 		"print": "列印／存成 PDF",
 		"expired_total_note": "含 {count} 項已截止品項（{amount}），請與團隊確認。",
-		"empty_action": "查看贊助方案"
+		"empty_action": "查看贊助方案",
+		"includes": "包含：",
+		"inquire": "以這份清單洽詢"
 	},
 	"footer": {
 		"collaboration": "後續合作",

@@ -161,7 +161,7 @@ const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 		z-index: 100;
 		overflow: auto;
 		/* Keep focused controls clear of the title bar. */
-		scroll-padding-top: 4.5rem;
+		scroll-padding-block: 4.5rem 5rem;
 		padding: 4rem 2.25rem;
 		opacity: 0;
 		pointer-events: none;
@@ -210,7 +210,7 @@ const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 	}
 
 	.popup-hero {
-		height: 25rem;
+		height: 18rem;
 		padding: 7rem 5rem 3rem;
 		position: relative;
 	}
@@ -219,7 +219,8 @@ const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 		content: "";
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(340deg, rgba(0, 0, 0, 0) 5%, rgba(0, 0, 0, 0.79) 95.94%);
+		/* Dark enough behind the whole title, wherever it wraps and whatever the photo shows. */
+		background: linear-gradient(340deg, rgba(0, 0, 0, 0.15) 5%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.82) 96%);
 		border-radius: 1.6rem 1.6rem 0 0;
 		z-index: 0;
 	}
@@ -248,7 +249,7 @@ const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 	}
 	@media screen and (max-width: 45rem) {
 		.popup-hero {
-			height: 20rem;
+			height: 15rem;
 			padding: 5rem 2rem 2rem;
 		}
 

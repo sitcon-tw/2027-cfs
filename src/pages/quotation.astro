@@ -77,8 +77,31 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 				background: #0160c1;
 			}
 
-			.toolbar button[hidden] {
+			.toolbar-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem 1.25rem;
+			}
+
+			.toolbar-actions[hidden] {
 				display: none;
+			}
+
+			.item-benefits {
+				margin-top: 0.25rem;
+				font-size: 0.85rem;
+				line-height: 1.7;
+				color: #555;
+			}
+
+			.item-exclusive {
+				display: inline-block;
+				margin-top: 0.25rem;
+				padding: 0 0.5rem;
+				border-radius: 20px;
+				background: #ff9999;
+				font-size: 0.8rem;
 			}
 
 			.item-expired {
@@ -343,7 +366,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
 			@media screen and (max-width: 480px) {
-				.items-table :is(th, td):is(:nth-child(1), :nth-child(4)) {
+				.items-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(4)) {
 					display: none;
 				}
 
@@ -360,7 +383,10 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 	<body>
 		<nav class="toolbar" aria-label={t.title}>
 			<a href={home}>← {t.back}</a>
-			<button type="button" id="print" hidden>{t.print}</button>
+			<span class="toolbar-actions" hidden>
+				<a href={`${home}#form`}>{t.inquire}</a>
+				<button type="button" id="print">{t.print}</button>
+			</span>
 		</nav>
 		<div class="quotation-container">
 			<header>
@@ -374,16 +400,18 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 		</div>
 
 		<script>
-			import { localizeInterestedItems } from "../utils/plan-helper.ts";
+			import { getPlanBenefits, isExclusiveItem, localizeInterestedItems } from "../utils/plan-helper.ts";
 			import { parseDeadline } from "../utils/deadline.ts";
 			import { isDeadlinePassed } from "../utils/local-storage.ts";
-			import { quotation as zhQuotation } from "../i18n/zh-Hant.json";
-			import { quotation as enQuotation } from "../i18n/en.json";
+			import { quotation as zhQuotation, plans as zhPlans, global as zhGlobal } from "../i18n/zh-Hant.json";
+			import { quotation as enQuotation, plans as enPlans, global as enGlobal } from "../i18n/en.json";
 
 			const lang = document.documentElement.lang === "en" ? "en" : "zh-Hant";
 			const locale = lang === "en" ? "en-US" : "zh-TW";
 			const t = lang === "en" ? enQuotation : zhQuotation;
 			const home = document.querySelector<HTMLAnchorElement>(".toolbar a")!.href;
+			const plansText = lang === "en" ? enPlans : zhPlans;
+			const globalText = lang === "en" ? enGlobal : zhGlobal;
 
 			interface InterestedItem {
 				id: string;
@@ -465,6 +493,9 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 						const itemPrice = item.price || "";
 						const deadline = parseDeadline(item.deadline)?.toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit" }) || "";
 						const isPlanItem = isPlanIncluded(itemPrice);
+						const benefits = item.id.startsWith("tier-")
+							? getPlanBenefits(item.id.slice("tier-".length), lang, globalText.unit, { single: plansText.booth_single, multiple: plansText.booth_multiple })
+							: [];
 
 						if (isPlanItem) {
 							hasNonNumericPrices = true;
@@ -481,6 +512,8 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 							<td>${index + 1}</td>
 							<td>
 								<div class="item-title">${escapeHtml(item.title)}</div>
+								${benefits.length ? `<div class="item-benefits">${t.includes}${benefits.map(escapeHtml).join(lang === "en" ? "; " : "、")}</div>` : ""}
+								${isExclusiveItem(item.id) ? `<span class="item-exclusive">${globalText.exclusive}</span>` : ""}
 								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(item.deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
 							</td>
 							<td class="quantity-cell">1</td>
@@ -560,11 +593,8 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 				// Nothing to print until something is selected.
 				if (document.querySelector(".empty-state")) return;
-				const print = document.getElementById("print");
-				if (print) {
-					print.hidden = false;
-					print.addEventListener("click", () => window.print());
-				}
+				document.querySelector(".toolbar-actions")?.removeAttribute("hidden");
+				document.getElementById("print")?.addEventListener("click", () => window.print());
 
 				// Auto-trigger print dialog after a short delay to ensure content is rendered
 				setTimeout(() => {

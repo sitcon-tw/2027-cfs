@@ -452,6 +452,11 @@ const groups = [
 		font-weight: 700;
 	}
 
+	/* Fades the entry underneath, so it is plain that the list goes on. */
+	.popover-content:global(.is-scrollable) :global(.interest-subtotal) {
+		box-shadow: 0 -0.75rem 0.75rem -0.25rem var(--white);
+	}
+
 	:global(.subtotal-note) {
 		flex-basis: 100%;
 		margin-top: 0.25rem;
@@ -514,8 +519,7 @@ const groups = [
 		position: sticky;
 		bottom: 0;
 		background-color: var(--white);
-		/* Fades the entry underneath, so it is plain that the list goes on. */
-		box-shadow: 0 -0.75rem 0.75rem -0.25rem var(--white);
+
 		padding: 0.75rem 0;
 		font-size: 0.9rem;
 		font-weight: 700;
