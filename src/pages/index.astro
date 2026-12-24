@@ -104,6 +104,8 @@ const defaultSchema = {
 				}
 				.detail-btn,
 				.hamburger,
+				.interest-button,
+				#sponsor-form,
 				.filters,
 				.fade-overlay,
 				.expand-button {
@@ -206,6 +208,20 @@ const defaultSchema = {
 				return id.startsWith("item-popup-") ? document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id.replace("item-popup-", ""))}"] .card-open`) : null;
 			};
 
+			const restoreFocus = () => {
+				if (!popupOpener) return;
+				const catalog = popupOpener.closest<HTMLElement>(".cards-container.fade-active");
+				const clipped = catalog && popupOpener.getBoundingClientRect().bottom > catalog.getBoundingClientRect().bottom;
+				// A card in the clipped part of the catalog would unfold it and move the page; stay at the catalog instead.
+				if (clipped) catalog.setAttribute("tabindex", "-1");
+				(clipped ? catalog : popupOpener).focus({ preventScroll: true });
+			};
+
+			// Turn the close button's strip into a title bar once it sticks to the top.
+			document.querySelectorAll<HTMLElement>(".popup-bg").forEach(popupBg => {
+				popupBg.addEventListener("scroll", () => popupBg.classList.toggle("is-scrolled", popupBg.scrollTop > parseFloat(getComputedStyle(popupBg).paddingTop)), { passive: true });
+			});
+
 			window.popupCtrl = (id = "", action = "open", updateUrl = true, find = null) => {
 				const popupBg = find || (document.querySelector(`#${id} + .popup-bg`) as HTMLElement | null);
 				if (!popupBg || !(popupBg instanceof HTMLElement)) return;
@@ -248,6 +264,7 @@ const defaultSchema = {
 								page_path: window.location.pathname
 							});
 						} else {
+							document.title = originalTitle;
 							history.pushState({ popupId: id, type: "anchor" }, "", `#${id}`);
 						}
 					}
@@ -262,7 +279,9 @@ const defaultSchema = {
 						document.dispatchEvent(new CustomEvent("popupClosed", { detail: { id: closingId } }));
 						if (!document.querySelector(".popup-bg.show")) {
 							lenis.start();
-							popupOpener?.focus({ preventScroll: true });
+							// Leave focus alone if the reader has already moved on.
+							const active = document.activeElement;
+							if (!active || active === document.body || active.closest(".popup-bg")) restoreFocus();
 							popupOpener = null;
 						}
 					};

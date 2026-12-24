@@ -105,6 +105,49 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 			assert.equal(await page.locator("#interestPopover .download-quote-btn").isVisible(), false);
 			await page.context().close();
 		},
+		async "a list that opened by itself leaves focus on the plan, and its button follows the selection"(path) {
+			const page = await open(path);
+			const plan = page.locator("#plans .tier-interest-button").first();
+			await plan.focus();
+			await page.keyboard.press("Enter");
+			await page.waitForSelector("#interestPopover.active");
+			const contact = await page.locator("#viewPlanBtnText").innerText();
+			await page.keyboard.press("Escape");
+			assert.equal(await plan.evaluate(el => el === document.activeElement), true);
+			await page.locator("#interestButton").click();
+			await page.locator("#interestPopover .remove-item").click();
+			assert.notEqual(await page.locator("#viewPlanBtnText").innerText(), contact, "The label changes with the destination");
+			await page.context().close();
+		},
+		async "closing a deep-linked item keeps the page still, and late focus is not stolen"(path) {
+			const page = await open(`${path}item/12/`);
+			await page.waitForSelector("#item-popup-12 + .popup-bg.show");
+			const before = await page.evaluate(() => scrollY);
+			await page.keyboard.press("Escape");
+			await page.waitForTimeout(500);
+			assert.equal(await page.locator("#expandButton").getAttribute("aria-expanded"), "false");
+			assert.equal(await page.evaluate(() => scrollY), before);
+			await page.locator("#news-popup").focus();
+			await page.keyboard.press("Enter");
+			await page.waitForSelector("#news-popup + .popup-bg.show");
+			await page.keyboard.press("Escape");
+			await page.evaluate(() => document.getElementById("organization").focus());
+			await page.waitForTimeout(500);
+			await focused(page, "#organization");
+			await page.context().close();
+		},
+		async "a scrolled dialog has a solid title bar over its content"(path) {
+			const page = await open(`${path}item/12/`, { width: 390, height: 844 });
+			await page.waitForSelector("#item-popup-12 + .popup-bg.show");
+			const popup = page.locator("#item-popup-12 + .popup-bg");
+			await popup.evaluate(el => (el.scrollTop = 300));
+			await page.waitForSelector("#item-popup-12 + .popup-bg.is-scrolled");
+			// Wait out the opening animation, then the bar has to sit at the very top.
+			await page.waitForFunction(() => Math.abs(document.querySelector("#item-popup-12 + .popup-bg .popup-bar").getBoundingClientRect().top) <= 1);
+			const color = await popup.locator(".popup-bar").evaluate(el => getComputedStyle(el).backgroundColor);
+			assert.notEqual(color, "rgba(0, 0, 0, 0)");
+			await page.context().close();
+		},
 		async "the saved list stays on screen in a short viewport"(path) {
 			const page = await open(path, { width: 844, height: 390, saved: [plan, datedItem, ...[0, 1, 2, 3, 4].map(i => ({ ...plan, id: `12-sub-${i}` }))] });
 			await page.evaluate(() => window.scrollPageTo(document.getElementById("items")));

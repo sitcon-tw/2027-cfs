@@ -452,7 +452,8 @@
 			"hint": "Select multiple options. Match any option within each row and both rows together.",
 			"count": "{count} matching items",
 			"empty": "No items match these filters. Try removing some selections.",
-			"clear": "Clear all filters"
+			"clear": "Clear all filters",
+			"clearFormats": "Clear format filters"
 		},
 		"item_categories": {
 			"all": "All",
@@ -466,7 +467,9 @@
 			"forward": "Forward Tier",
 			"sprout": "Sprout Tier"
 		},
-		"expired": "Deadline passed"
+		"expired": "Deadline passed",
+		"expired_notice": "The deadline for this item has passed, so please check with our team whether it can still be arranged.",
+		"expired_action": "Contact us"
 	},
 	"addons": {
 		"title": "Add-ons",
@@ -760,7 +763,9 @@
 		"generated_note": "This quotation was automatically generated on {date}.",
 		"expired": "Deadline passed",
 		"back": "Back to the prospectus",
-		"print": "Print / save as PDF"
+		"print": "Print / save as PDF",
+		"expired_total_note": "Includes {count} past the deadline; please check with our team.",
+		"empty_action": "View plans"
 	},
 	"footer": {
 		"collaboration": "Future Collaboration",

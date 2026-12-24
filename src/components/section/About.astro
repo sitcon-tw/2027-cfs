@@ -14,7 +14,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 ---
 
 <section id="about" class="about-section">
-	<h2><span>{t.subtitle}</span>{t.title}</h2>
+	<h2 class="wrap"><span>{t.subtitle}</span>{lang === "en" && " "}{t.title}</h2>
 	<div class="stats-cards wrap">
 		{
 			[
@@ -233,9 +233,9 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	}
 	#level-info {
 		margin-top: 1rem;
-		padding: 1rem 2rem;
-		font-weight: 700;
-		line-height: 125%;
+		padding: 1rem 0;
+		font-size: 0.9rem;
+		line-height: 1.8;
 	}
 	.stats-cards {
 		gap: 1rem;
@@ -475,6 +475,14 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	}
 
 	@media print {
+		/* Four cards per row on A4, also with thousands separators. */
+		.stat-card {
+			padding-inline: 0.5rem;
+			min-width: 0;
+		}
+		.stat-number {
+			font-size: 1.75rem;
+		}
 		#about {
 			padding: 0;
 			margin-top: 24pt;

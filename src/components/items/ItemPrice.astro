@@ -4,7 +4,9 @@ interface Props {
 	class?: string;
 }
 
-const { price, class: className } = Astro.props;
+const { price: listed, class: className } = Astro.props;
+// Same currency label as the plans, the saved list and the quotation.
+const price = listed.replace(/(^|\s)\$(?=\d)/, "$1NT$$");
 ---
 
 <span class:list={["sponsorship-price", className]}>{price}</span>

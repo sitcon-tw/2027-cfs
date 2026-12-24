@@ -210,6 +210,12 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 				color: #0171e3;
 			}
 
+			.summary-expired {
+				margin-top: 0.5rem;
+				font-size: 0.95rem;
+				color: #a12b23;
+			}
+
 			.summary-note {
 				margin-top: 1rem;
 				padding-top: 0.75rem;
@@ -248,13 +254,15 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 			}
 
 			.notes li {
+				position: relative;
 				margin: 0.25rem 0;
 				color: #856404;
 			}
 
 			.notes li:before {
-				content: "• ";
-				margin-right: 0.5rem;
+				content: "•";
+				position: absolute;
+				left: -0.875rem;
 			}
 
 			.empty-state {
@@ -270,6 +278,16 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 			.empty-state p {
 				font-size: 1rem;
+			}
+
+			.empty-action {
+				display: inline-block;
+				margin-top: 1.5rem;
+				padding: 0.625rem 1.5rem;
+				border-radius: 9999px;
+				background: #0171e3;
+				color: white;
+				text-decoration: none;
 			}
 
 			@media print {
@@ -365,6 +383,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 			const lang = document.documentElement.lang === "en" ? "en" : "zh-Hant";
 			const locale = lang === "en" ? "en-US" : "zh-TW";
 			const t = lang === "en" ? enQuotation : zhQuotation;
+			const home = document.querySelector<HTMLAnchorElement>(".toolbar a")!.href;
 
 			interface InterestedItem {
 				id: string;
@@ -424,6 +443,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 						<div class="empty-state">
 							<h2>${t.empty_title}</h2>
 							<p>${t.empty_description}</p>
+							<a class="empty-action" href="${home}#plans">${t.empty_action}</a>
 						</div>
 					`;
 					return;
@@ -437,6 +457,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 
 				let totalAmount = 0;
 				let hasNonNumericPrices = false;
+				const expiredCount = items.filter(item => isDeadlinePassed(item.deadline)).length;
 
 				const tableRows = items
 					.map((item, index) => {
@@ -508,6 +529,7 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 							<span>${t.total}</span>
 							<span>${formatCurrency(totalAmount)}</span>
 						</div>
+						${expiredCount ? `<div class="summary-expired">${t.expired_total_note.replace("{count}", String(expiredCount))}</div>` : ""}
 						<div class="summary-note">
 							${t.tax_note.replace("{amount}", formatCurrency(Math.round(totalAmount * 0.05)))}
 						</div>

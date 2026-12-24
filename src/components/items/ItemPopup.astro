@@ -140,11 +140,15 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 			<div class="title-row">
 				<h3>{item.name}</h3>
 			</div>
+			<p class="expired-notice" hidden>
+				{t.expired_notice}
+				<a href="#form">{t.expired_action}</a>
+			</p>
 			<div class="sub-items-section">
 				{
 					options.map(option => (
 						<div class="sub-item" data-option-id={option.id}>
-							<span class="sub-item-name">{option.name}</span>
+							<span class="sub-item-name">{item.sub.length ? option.name : lang === "en" ? "Price" : "價格"}</span>
 							<span class="item-option-line" aria-hidden="true" />
 							<ItemPrice price={option.price || planPrice} class="sub-item-price" />
 							{option.remaining === "0" && <span class="sub-item-sold-out">{t.sold_out}</span>}
@@ -551,6 +555,13 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 		margin-top: 0.25rem;
 	}
 
+	.expired-notice {
+		padding: 0.75rem 1rem;
+		border-radius: 0.5rem;
+		background: #fbeeed;
+	}
+
+	.expired-notice a,
 	.structured-descriptions a {
 		color: #0059b8;
 		text-underline-offset: 0.2em;

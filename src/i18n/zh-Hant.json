@@ -447,7 +447,8 @@
 			"hint": "可複選；同列符合任一選項，兩列條件需同時符合。",
 			"count": "符合條件的項目：{count} 項",
 			"empty": "沒有符合目前條件的項目，試著取消部分篩選。",
-			"clear": "清除所有篩選"
+			"clear": "清除所有篩選",
+			"clearFormats": "清除形式篩選"
 		},
 		"item_categories": {
 			"all": "全部",
@@ -461,7 +462,9 @@
 			"forward": "前瞻級",
 			"sprout": "新芽級"
 		},
-		"expired": "已截止"
+		"expired": "已截止",
+		"expired_notice": "此品項的截止日期已過，是否仍可安排，請與團隊確認。",
+		"expired_action": "洽詢合作"
 	},
 	"addons": {
 		"title": "加購項目",
@@ -751,7 +754,9 @@
 		"generated_note": "本報價單於 {date} 由系統自動生成",
 		"expired": "已截止",
 		"back": "返回贊助徵求書",
-		"print": "列印／存成 PDF"
+		"print": "列印／存成 PDF",
+		"expired_total_note": "含 {count} 項已截止品項，請與團隊確認。",
+		"empty_action": "查看贊助方案"
 	},
 	"footer": {
 		"collaboration": "後續合作",

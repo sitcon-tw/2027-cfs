@@ -75,7 +75,7 @@ const items = itemsUnsorted.sort((a, b) => {
 
 	// Tabbing into the clipped part of the catalog opens it, so focus never lands on a card nobody can see.
 	cardsContainer?.addEventListener("focusin", event => {
-		if (isExpanded || !canExpand || !(event.target instanceof HTMLElement)) return;
+		if (isExpanded || !canExpand || !(event.target instanceof HTMLElement) || event.target === cardsContainer) return;
 		if (event.target.getBoundingClientRect().bottom <= cardsContainer.getBoundingClientRect().bottom && cardsContainer.scrollTop === 0) return;
 		const target = event.target;
 		cardsContainer.scrollTop = 0;
@@ -110,6 +110,7 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (count) {
 			count.textContent = (count.dataset.template || "{count}").replace("{count}", String(visibleCount));
 			count.style.visibility = selectedFormats.size ? "visible" : "hidden";
+			document.querySelector<HTMLElement>(".filter-results-row .clear-filters")!.style.visibility = count.style.visibility;
 		}
 		const empty = document.querySelector<HTMLElement>(".filter-empty");
 		if (empty) empty.hidden = visibleCount !== 0;
@@ -166,11 +167,13 @@ const items = itemsUnsorted.sort((a, b) => {
 			applyFilters();
 		});
 	});
-	document.querySelector("[data-clear-filters]")?.addEventListener("click", () => {
-		selectedFormats.clear();
-		applyFilters();
-		document.querySelector<HTMLButtonElement>('[data-filter-group="purpose"]')?.focus();
-	});
+	document.querySelectorAll("[data-clear-filters]").forEach(clear =>
+		clear.addEventListener("click", () => {
+			selectedFormats.clear();
+			applyFilters();
+			document.querySelector<HTMLButtonElement>('[data-filter-group="format"]')?.focus({ preventScroll: true });
+		})
+	);
 	document.querySelectorAll<HTMLAnchorElement>("[data-item-category]").forEach(link => {
 		link.addEventListener("click", () => {
 			selectedFormats.clear();
@@ -223,7 +226,18 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (!isDeadlinePassed(tag.dataset.deadlineTag || "")) return;
 		tag.textContent = tag.dataset.expiredLabel || expiredLabel;
 		tag.classList.add("is-expired");
+		tag.closest(".popup-content")?.querySelector(".expired-notice")?.removeAttribute("hidden");
 	});
+	document.querySelectorAll<HTMLElement>(".expired-notice a").forEach(link =>
+		link.addEventListener("click", event => {
+			event.preventDefault();
+			window.popupCtrl("", "close", true, link.closest(".popup-bg"));
+			setTimeout(() => {
+				window.scrollPageTo(document.getElementById("form")!, { offset: -32 });
+				document.getElementById("organization")?.focus({ preventScroll: true });
+			}, 320);
+		})
+	);
 
 	const renderInterestItemsList = () => {
 		const items = localizeInterestedItems(getInterestedItems(), document.documentElement.lang);
@@ -292,6 +306,14 @@ const items = itemsUnsorted.sort((a, b) => {
 		const subtotalDiv = document.createElement("div");
 		subtotalDiv.className = "interest-subtotal";
 		subtotalDiv.innerHTML = `<span>${subtotalLabel}</span><span>NT$${subtotal.toLocaleString("en-US")}</span>`;
+		const expiredItems = items.filter(item => isDeadlinePassed(item.deadline));
+		if (expiredItems.length) {
+			const note = document.createElement("span");
+			note.className = "subtotal-note";
+			note.textContent =
+				document.documentElement.lang === "en" ? `Includes ${expiredItems.length} past the deadline; please check with our team.` : `含 ${expiredItems.length} 項已截止品項，請與團隊確認。`;
+			subtotalDiv.appendChild(note);
+		}
 		listContainer.appendChild(subtotalDiv);
 
 		const removeButtons = listContainer.querySelectorAll(".remove-item");
@@ -313,6 +335,7 @@ const items = itemsUnsorted.sort((a, b) => {
 	window.addEventListener("itemsChange", (e: Event) => {
 		updateInterestButton();
 		renderInterestItemsList();
+		updateViewPlanButtonText();
 		updateCardHighlighting();
 
 		let currentCount = previousInterestCount;
@@ -426,8 +449,10 @@ const items = itemsUnsorted.sort((a, b) => {
 		e => {
 			if (e.key !== "Escape" || !interestPopover?.classList.contains("active")) return;
 			e.stopImmediatePropagation();
+			// The list also opens by itself after saving a plan; focus is still on the plan then, so leave it there.
+			const wasInside = interestPopover.contains(document.activeElement);
 			closePopover();
-			interestButton?.focus({ preventScroll: true });
+			if (wasInside) interestButton?.focus({ preventScroll: true });
 		},
 		{ capture: true }
 	);
@@ -502,6 +527,8 @@ const items = itemsUnsorted.sort((a, b) => {
 			const viewportBottom = window.innerHeight;
 
 			isWithinTargetRange = firstRect.top < viewportBottom && lastRect.bottom > 0;
+			// On phones the button would cover the fields, and the form already lists what is saved.
+			if (window.innerWidth <= 768 && lastRect.top < viewportBottom - 80 && lastRect.bottom > viewportBottom - 80) isWithinTargetRange = false;
 		}
 
 		// Show/hide button based on whether user is within target range

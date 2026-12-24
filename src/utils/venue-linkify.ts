@@ -37,7 +37,12 @@ export function linkifyAudience(html: string): string {
 export function openAudienceDetails() {
 	document.querySelectorAll<HTMLElement>(".popup-bg.show").forEach(popup => window.popupCtrl("", "close", false, popup));
 	window.popupCtrl("stat-popup", "open");
-	setTimeout(() => document.getElementById("social-media-title")?.scrollIntoView({ block: "start" }), 150);
+	// After the opening transition: the dialog slides up for 300ms, which would throw the position off.
+	setTimeout(() => {
+		const title = document.getElementById("social-media-title");
+		const popup = title?.closest<HTMLElement>(".popup-bg");
+		if (title && popup) popup.scrollTop += title.getBoundingClientRect().top - 88;
+	}, 360);
 }
 
 /**

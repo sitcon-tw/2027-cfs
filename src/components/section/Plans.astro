@@ -76,7 +76,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 						{
 							tiers.map((tier: any) => (
 								<div class="tier-column" id={`plan-${tier.id}`} role="columnheader">
-									<div class="tier-name" style={`color: ${tier.textColor}`}>
+									<div class="tier-name" id={`plan-${tier.id}-name`} style={`color: ${tier.textColor}`}>
 										{tier.name}
 									</div>
 									<div class="tier-price">{tier.price}</div>
@@ -89,9 +89,11 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 										data-default-label={t.interested}
 										data-selected-label={t.selected}
 										aria-pressed="false"
-										aria-label={`${tier.name} ${t.interested}`}
+										aria-labelledby={`plan-${tier.id}-name plan-${tier.id}-action`}
 									>
-										<span class="tier-interest-label">{t.interested}</span>
+										<span class="tier-interest-label" id={`plan-${tier.id}-action`}>
+											{t.interested}
+										</span>
 									</Button>
 								</div>
 							))
@@ -134,7 +136,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 									// Build display text with unit
 									let displayText = value.quantity;
 									if (isNumeric && itemUnit) {
-										displayText = `${value.quantity} ${itemUnit}`;
+										displayText = `${value.quantity} ${lang === "en" && Number(value.quantity) === 1 ? itemUnit.replace(/ies$/, "y").replace(/s$/, "") : itemUnit}`;
 									} else if (!isAvailable) {
 										displayText = "—";
 									}
@@ -172,7 +174,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 </section>
 
 <script>
-	import { isItemInterested, addInterestedItem, removeInterestedItem, type InterestedItem } from "../../utils/local-storage.ts";
+	import { getInterestedItems, isItemInterested, addInterestedItem, removeInterestedItem, type InterestedItem } from "../../utils/local-storage.ts";
 	import { openVenueDetails } from "../../utils/venue-linkify.ts";
 
 	const plans = document.getElementById("plans");
@@ -269,8 +271,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 	}
 
 	function removeAllTierItems() {
-		const interestedItems = JSON.parse(localStorage.getItem("interestItems") || "[]");
-		const tierItems = interestedItems.filter((item: InterestedItem) => item.id.startsWith("tier-"));
+		const tierItems = getInterestedItems().filter((item: InterestedItem) => item.id.startsWith("tier-"));
 
 		tierItems.forEach((tierItem: InterestedItem) => {
 			removeInterestedItem(tierItem.id);
@@ -313,6 +314,15 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		});
 	}
 
+	/** On narrow screens a plan saved earlier may sit outside the visible columns; bring it in. */
+	function showSavedPlan() {
+		const column = plans?.querySelector(".tier-interest-button.interested")?.closest(".tier-column");
+		if (!column || !headerScroll || !benefitScroll) return;
+		const { right } = column.getBoundingClientRect();
+		const hidden = right - benefitScroll.getBoundingClientRect().right;
+		if (hidden > 1) benefitScroll.scrollLeft += hidden + 8;
+	}
+
 	function updateTierButtonStates() {
 		const tierButtons = document.querySelectorAll("#plans .tier-interest-button");
 		tierButtons.forEach(button => {
@@ -338,6 +348,7 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		addRowClickHandlers();
 		addTierInterestHandlers();
 		updateTierButtonStates();
+		showSavedPlan();
 	});
 
 	window.addEventListener("itemsChange", function () {
@@ -627,9 +638,6 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 			--tier-width: calc((100cqw - var(--label-width)) / 2.3);
 		}
 		/* Long English words need the arrow's space more than the arrow does. */
-		:global(html[lang="en"]) .row-open :global(svg) {
-			display: none;
-		}
 		:global(html[lang="en"]) .row-label {
 			font-size: 0.75rem;
 		}
@@ -642,6 +650,39 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		.row-open :global(svg) {
 			width: 0.75rem;
 			height: 0.75rem;
+		}
+	}
+	/* Chinese names and labels are short enough for three plans at a time. The dotted underline stands in for the arrow. */
+	@media screen and (min-width: 351px) and (max-width: 480px) {
+		:global(html[lang="zh-Hant"]) .container {
+			--label-width: clamp(5.75rem, 27cqw, 7.5rem);
+			--tier-width: calc((100cqw - var(--label-width)) / 3.12);
+		}
+		:global(html[lang="zh-Hant"]) .row-label {
+			font-size: 0.8125rem;
+		}
+		:global(html[lang="zh-Hant"]) .tier-price {
+			font-size: 0.7rem;
+		}
+		:global(html[lang="zh-Hant"]) .tier-column {
+			padding-inline: 0.125rem;
+		}
+		:global(html[lang="zh-Hant"]) .cell-icon {
+			gap: 0.125rem;
+			font-size: 0.8125rem;
+		}
+		:global(html[lang="zh-Hant"]) .cell-icon :global(svg) {
+			width: 1rem;
+			height: 1rem;
+		}
+	}
+	@media screen and (max-width: 480px) {
+		.row-open :global(svg) {
+			display: none;
+		}
+		.row-open span {
+			text-decoration: underline dotted var(--gray);
+			text-underline-offset: 0.25em;
 		}
 	}
 	/* Smallest phones: two whole plans still fit, with prices that do not touch. */
@@ -664,23 +705,26 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 			--tier-width: calc((100cqw - var(--label-width)) / 4);
 		}
 	}
-	/* Short viewports (landscape phones): the sticky heading keeps only the plan names, so the rows stay readable. */
+	/* Short viewports (landscape phones): names, prices and buttons share a tighter sticky heading, so the rows stay readable. */
 	@media screen and (max-height: 500px) {
 		.tier-column {
-			padding-block: 0.375rem;
-			gap: 0;
+			flex-flow: row wrap;
+			align-content: center;
+			justify-content: center;
+			padding: 0.25rem 0.125rem;
+			gap: 0 0.375rem;
 		}
 		.tier-name {
-			font-size: 1rem;
+			flex: none;
+			font-size: 0.9375rem;
 		}
 		.tier-price {
+			font-size: 0.75rem;
+		}
+		#plans :global(.site-button.tier-interest-button) {
+			--site-button-height: 1.75rem;
+			padding-block: 0;
 			font-size: 0.8125rem;
-		}
-		.plans-heading {
-			position: static;
-		}
-		.plans-header-scroll {
-			border-radius: 1rem 1rem 0 0;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
