@@ -226,8 +226,8 @@
 		"plan_comparison": "Plan Comparison",
 		"interested": "Interested",
 		"features": {
-			"booth_double": "Double-size booth at venue",
-			"booth_regular": "Booth at venue",
+			"booth_double": "Double size",
+			"booth_regular": "Standard",
 			"video_r0": "R0 video loop",
 			"video_logo_display": "Logo display",
 			"welcome_bag": "Welcome bag insert",

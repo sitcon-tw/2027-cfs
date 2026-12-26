@@ -1,11 +1,14 @@
 ---
 const { t, lang } = Astro.props;
-import { Container, Check } from "@lucide/astro";
+import { Check } from "@lucide/astro";
 import Button from "../Button.astro";
 import planData from "@data/plan.json";
 import { loadItemsData } from "../../utils/items-loader";
 import { getBenefitLocalizedName, resolveBenefitItem } from "../../utils/plan-helper";
 const itemsData = await loadItemsData(lang);
+
+// For the booth (item ID 28) the quantity is its size, not a number of booths.
+const boothSizes: Record<string, string> = { "1": t.features.booth_regular, "2": t.features.booth_double };
 
 // Create a lookup map for quick item access by ID
 const itemsMap = new Map(itemsData.map(item => [item.id, item]));
@@ -120,14 +123,13 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 									const itemData = value.itemId ? itemsMap.get(value.popupItemId) : null;
 									const itemUnit = itemData?.unit ? t.unit[itemData.unit] || itemData.unit : "";
 
-									// Special handling for item ID 28 (booth)
-									const isBoothItem = value.itemId === "28";
-									const shouldShowIcons = isBoothItem && isNumeric;
-									const iconCount = shouldShowIcons ? parseInt(value.quantity, 10) : 0;
+									const boothSize = value.itemId === "28" ? boothSizes[value.quantity] : undefined;
 
 									// Build display text with unit
 									let displayText = value.quantity;
-									if (isNumeric && itemUnit) {
+									if (boothSize) {
+										displayText = boothSize;
+									} else if (isNumeric && itemUnit) {
 										displayText = `${value.quantity} ${itemUnit}`;
 									} else if (!isAvailable) {
 										displayText = "—";
@@ -138,12 +140,6 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 											{isCheckmark ? (
 												<div class="cell-main cell-check">
 													<Check />
-												</div>
-											) : shouldShowIcons ? (
-												<div class="cell-icon cell-main">
-													{Array.from({ length: iconCount }).map((_, i) => (
-														<Container key={i} />
-													))}
 												</div>
 											) : isAvailable ? (
 												<div class="cell-main cell-text">{displayText}</div>
@@ -467,16 +463,6 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		width: 1.25rem;
 		height: 1.25rem;
 		stroke-width: 3;
-	}
-	.cell-icon {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		justify-content: center;
-	}
-	.cell-icon svg {
-		width: 1.25rem;
-		height: 1.25rem;
 	}
 	.cell-none {
 		color: var(--gray);
