@@ -204,7 +204,7 @@ const defaultSchema = {
 			let popupOpener: HTMLElement | null = null;
 			const findOpener = (id: string) => {
 				const active = document.activeElement;
-				if (active instanceof HTMLElement && active !== document.body && !active.closest(".popup-bg")) return active;
+				if (active instanceof HTMLElement && active !== document.body && !active.closest(".popup-bg") && active.tabIndex >= 0) return active;
 				// Mouse clicks on a card or a deep link leave nothing focused.
 				return id.startsWith("item-popup-") ? document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id.replace("item-popup-", ""))}"] .card-open`) : null;
 			};
@@ -273,6 +273,8 @@ const defaultSchema = {
 				} else {
 					popupBg.classList.remove("show");
 					const hide = () => {
+						// Reopened while fading out, for example with the Back button.
+						if (popupBg.classList.contains("show")) return;
 						popupBg.style.display = "none";
 						// dispatch popupClosed after it's hidden
 						const closingPopup = popupBg.previousElementSibling as HTMLElement | null;

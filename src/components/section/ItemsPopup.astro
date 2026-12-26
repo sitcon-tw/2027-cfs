@@ -264,9 +264,19 @@ const items = itemsUnsorted.sort((a, b) => {
 		};
 		const dialog = document.querySelector<HTMLElement>(".popup-bg.show");
 		if (!dialog) return go(false);
-		// The page cannot scroll until the dialog is gone; the timeout runs after its closing handler has unlocked it.
-		document.addEventListener("popupClosed", () => setTimeout(() => go(true), 0), { once: true });
+		// The page stays locked until the dialog has faded out (300ms). Meanwhile a second press of the same button
+		// would land on whatever lies underneath, so swallow it.
+		const swallow = (event: Event) => {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		};
+		window.addEventListener("click", swallow, { capture: true });
 		window.popupCtrl("", "close", true, dialog);
+		setTimeout(() => {
+			window.removeEventListener("click", swallow, { capture: true });
+			// Going back in the meantime reopens the dialog; stay there then.
+			if (!document.querySelector(".popup-bg.show")) go(true);
+		}, 320);
 	};
 	document.querySelectorAll<HTMLElement>(".expired-notice a").forEach(link =>
 		link.addEventListener("click", event => {

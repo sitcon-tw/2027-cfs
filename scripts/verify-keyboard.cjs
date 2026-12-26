@@ -314,6 +314,58 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 				await page.context().close();
 			}
 		},
+		async "pressing contact twice, or going back at once, leaves no stray or stuck dialog"(path) {
+			const start = async size => {
+				const page = await open(path, { ...size, saved: [plan] });
+				await page.locator('#plans [data-popup-item-id="28"] .row-open').click();
+				await page.waitForSelector("#item-popup-28 + .popup-bg.show");
+				await page.locator("#interestButton").click();
+				await page.locator("#viewPlanBtn").waitFor();
+				await page.waitForTimeout(300);
+				return page;
+			};
+			for (const gap of [60, 220, 250, 280]) {
+				const page = await start({ width: 390, height: 844 });
+				const box = await page.locator("#viewPlanBtn").boundingBox();
+				await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+				// Timed inside the page, so a busy machine does not stretch the gap.
+				await page.evaluate(
+					([x, y, gap]) => {
+						const press = () => document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+						press();
+						setTimeout(press, gap);
+					},
+					[box.x + box.width / 2, box.y + box.height / 2, gap]
+				);
+				await page.waitForTimeout(800);
+				assert.equal(await page.locator(".popup-bg.show").count(), 0, `${gap}ms apart`);
+				assert.ok(Math.abs(await page.evaluate(() => document.getElementById("form").getBoundingClientRect().top - 32)) <= 2, `${gap}ms apart reaches the form`);
+				await page.context().close();
+			}
+			const page = await start({ width: 1440, height: 900 });
+			await page.evaluate(() => {
+				document.getElementById("viewPlanBtn").click();
+				setTimeout(() => history.back(), 60);
+			});
+			await page.waitForTimeout(900);
+			assert.equal(await page.locator("#item-popup-28 + .popup-bg.show").isVisible(), true, "Back shows the item again");
+			await page.keyboard.press("Escape");
+			await page.waitForSelector(".popup-bg.show", { state: "detached" });
+			await page.waitForTimeout(400);
+			assert.notEqual(await page.evaluate(() => document.activeElement.tagName), "BODY");
+			await page.context().close();
+			// Going back once the form is reached, then closing, keeps focus as well.
+			const later = await start({ width: 1440, height: 900 });
+			await later.locator("#viewPlanBtn").click();
+			await focused(later, "#form");
+			await later.goBack();
+			await later.waitForSelector("#item-popup-28 + .popup-bg.show");
+			await later.keyboard.press("Escape");
+			await later.waitForSelector(".popup-bg.show", { state: "detached" });
+			await later.waitForTimeout(400);
+			assert.notEqual(await later.evaluate(() => document.activeElement.tagName), "BODY");
+			await later.context().close();
+		},
 		async "tabbing through the plans on phones keeps the whole column in view"(path) {
 			for (const width of [320, 390, 430]) {
 				const page = await open(path, { width, height: 844 });
