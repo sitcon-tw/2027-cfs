@@ -1,41 +1,52 @@
 ---
 import { X, Plus } from "@lucide/astro";
 import Button from "./Button.astro";
-const { title, background, btnText, hero = true, id = Math.random().toString(36).slice(2, 9), button = true, variant = "default", lang = "zh-Hant" } = Astro.props;
+// `title` may be a list of phrases; each phrase stays on one line when the heading wraps.
+const { title, label, background, btnText, hero = true, id = Math.random().toString(36).slice(2, 9), button = true, variant = "default", lang = "zh-Hant" } = Astro.props;
+const phrases: string[] = Array.isArray(title) ? title : title ? [title] : [];
+const dialogLabel = label || phrases.join(lang === "en" ? " " : "") || btnText;
 ---
 
 {
 	button ? (
-		<div class="detail-btn" id={id}>
-			<div class="text">{btnText}</div>
-			<div class="plus">
+		<button type="button" class="detail-btn" id={id} aria-haspopup="dialog">
+			<span class="text">{btnText}</span>
+			<span class="plus">
 				<Plus stroke-width={3} />
-			</div>
-		</div>
+			</span>
+		</button>
 	) : (
 		<div id={id} />
 	)
 }
 
 <div class:list={["popup-bg lenis-scroll", `variant-${variant}`, { "item-popup-bg": variant === "item" }]}>
-	<div class={"popup " + (hero ? "" : "no-hero")}>
+	<div class={"popup " + (hero ? "" : "no-hero")} role="dialog" aria-modal={variant === "item" ? undefined : "true"} aria-label={dialogLabel}>
+		<div class="popup-bar">
+			<span class="popup-bar-title" aria-hidden="true">{dialogLabel}</span>
+			<Button class="close-btn" size="icon" color="var(--black)" type="button" aria-label={lang === "en" ? "Close" : "關閉"}>
+				<X stroke-width={3.5} />
+			</Button>
+		</div>
 		{
 			hero && (
 				<div class="popup-hero">
-					{title && <h2>{title}</h2>}
+					{phrases.length > 0 && (
+						<h2>
+							{phrases.map((phrase, index) => (
+								<>
+									{index > 0 && lang === "en" && " "}
+									<span class="phrase">{phrase}</span>
+								</>
+							))}
+						</h2>
+					)}
 					<slot name="hero-message" />
-					{background && <img src={background} alt="Popup Background" />}
+					{background && <img src={background} alt="" loading="lazy" />}
 				</div>
 			)
 		}
 		<slot />
-		{
-			(
-				<Button class="close-btn" size="icon" color="var(--black)" type="button" aria-label={lang === "en" ? "Close" : "關閉"}>
-					<X stroke-width={3.5} />
-				</Button>
-			)
-		}
 	</div>
 </div>
 <style is:global>
@@ -54,9 +65,23 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		display: flex;
 		justify-content: center;
 		align-items: center;
+		border: 0;
 		border-radius: 10rem;
+		color: var(--black);
+		font: inherit;
+		line-height: 1.4;
+		text-align: left;
 		cursor: pointer;
-		z-index: 5;
+		transition: background-color 0.2s ease;
+	}
+
+	.detail-btn:hover {
+		background-color: #d0d0d5;
+	}
+
+	.detail-btn:focus-visible {
+		outline: 2px solid #74bf50;
+		outline-offset: 3px;
 	}
 
 	.detail-btn {
@@ -66,16 +91,50 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		backdrop-filter: blur(3.5px);
 		background-color: #e8e8ed;
 		width: fit-content;
-		position: sticky;
-		bottom: 2rem;
+		max-width: calc(100% - 2 * var(--page-gutter));
+		/* Stays in the flow: floating over the section hid the figures and buttons underneath. */
+		position: relative;
 		margin: auto;
 	}
 
-	:global(.close-btn) {
-		position: absolute;
-		top: 2rem;
-		right: 2rem;
-		z-index: 5;
+	/* Sits over the top of the dialog; once the content scrolls it becomes a solid title bar, so the close
+	   button stays reachable without floating over figures or the add buttons. */
+	.popup-bar {
+		position: sticky;
+		/* Sticky offsets start inside the backdrop's padding; cancel it to reach the edge of the screen. */
+		top: -4rem;
+		z-index: 6;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		height: 4rem;
+		margin-bottom: -4rem;
+		padding: 0 1.25rem 0 2rem;
+		border-radius: 25px 25px 0 0;
+		pointer-events: none;
+	}
+
+	.popup-bar-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 700;
+		opacity: 0;
+	}
+
+	.popup-bar :global(.close-btn) {
+		pointer-events: auto;
+	}
+
+	.popup-bg:global(.is-scrolled) .popup-bar {
+		border-radius: 0;
+		background-color: var(--container);
+		box-shadow: 0 1px 0 var(--border-light);
+	}
+
+	.popup-bg:global(.is-scrolled) .popup-bar-title {
+		opacity: 1;
 	}
 
 	.detail-btn .plus {
@@ -101,6 +160,8 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		backdrop-filter: blur(10px);
 		z-index: 100;
 		overflow: auto;
+		/* Keep focused controls clear of the title bar. */
+		scroll-padding-block: 4.5rem 5rem;
 		padding: 4rem 2.25rem;
 		opacity: 0;
 		pointer-events: none;
@@ -149,7 +210,7 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 	}
 
 	.popup-hero {
-		height: 25rem;
+		height: 18rem;
 		padding: 7rem 5rem 3rem;
 		position: relative;
 	}
@@ -158,7 +219,8 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		content: "";
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(340deg, rgba(0, 0, 0, 0) 5%, rgba(0, 0, 0, 0.79) 95.94%);
+		/* Dark enough behind the whole title, wherever it wraps and whatever the photo shows. */
+		background: linear-gradient(340deg, rgba(0, 0, 0, 0.15) 5%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.82) 96%);
 		border-radius: 1.6rem 1.6rem 0 0;
 		z-index: 0;
 	}
@@ -181,10 +243,20 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 		z-index: 1;
 		text-align: left;
 	}
+
+	.phrase {
+		display: inline-block;
+	}
 	@media screen and (max-width: 45rem) {
 		.popup-hero {
-			height: 20rem;
+			height: 15rem;
 			padding: 5rem 2rem 2rem;
+		}
+
+		.popup-bar {
+			height: 3.75rem;
+			margin-bottom: -3.75rem;
+			padding: 0 0.75rem 0 1.25rem;
 		}
 
 		.popup-bg {
@@ -194,7 +266,7 @@ const { title, background, btnText, hero = true, id = Math.random().toString(36)
 
 	@media print {
 		.detail-btn,
-		:global(.close-btn) {
+		.popup-bar {
 			display: none !important;
 		}
 

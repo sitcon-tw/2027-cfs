@@ -80,6 +80,44 @@ const defaultSchema = {
 		<link rel="apple-touch-icon" sizes="180x180" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/favicon/apple-touch-icon.png`} />
 		<meta name="apple-mobile-web-app-title" content="SITCON" />
 		<meta name="theme-color" content="#77B55A" />
+		<noscript>
+			<style is:inline>
+				/* Entrance effects and dialogs need scripts; without them, show the content as it is. */
+				.aos,
+				.aos *,
+				.aos ~ *,
+				.backdrop img {
+					opacity: 1 !important;
+					scale: none !important;
+					translate: none !important;
+					transform: none !important;
+				}
+				#intro h2,
+				#intro h2 span {
+					color: var(--black) !important;
+				}
+				#intro::after {
+					opacity: 1 !important;
+				}
+				.cards-container {
+					max-height: none !important;
+				}
+				.detail-btn,
+				.hamburger,
+				.interest-button,
+				#sponsor-form > :not(.submit-wrap),
+				#sponsor-form #submit,
+				.filters,
+				.fade-overlay,
+				.expand-button {
+					display: none !important;
+				}
+				.faq-answer {
+					grid-template-rows: 1fr !important;
+					visibility: visible !important;
+				}
+			</style>
+		</noscript>
 		<script is:inline>
 			(function (w, d, s, l, i) {
 				w[l] = w[l] || [];
@@ -118,8 +156,10 @@ const defaultSchema = {
 			window.dataLayer = window.dataLayer || [];
 
 			// Initialize Lenis for smooth scrolling (runs automatically with autoRaf: true)
+			const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 			const lenis = new Lenis({
 				autoRaf: true,
+				smoothWheel: !reducedMotion.matches,
 				prevent: node => node.classList.contains("lenis-scroll"),
 				virtualScroll: ({ deltaX, deltaY }) => {
 					if (Math.abs(deltaX) <= Math.abs(deltaY)) return true;
@@ -131,7 +171,7 @@ const defaultSchema = {
 
 			// Keep layout jumps immediate by default; smooth document navigation uses the same animator.
 			window.scrollPageTo = (target, options = {}) => {
-				const immediate = options.immediate ?? true;
+				const immediate = reducedMotion.matches || (options.immediate ?? true);
 				lenis.resize();
 				lenis.scrollTo(target, { ...options, immediate, force: immediate });
 			};
@@ -160,12 +200,36 @@ const defaultSchema = {
 
 			document.querySelectorAll(".aos").forEach(el => observer.observe(el));
 
+			// The control that opened the dialog, so closing it puts keyboard users back where they were.
+			let popupOpener: HTMLElement | null = null;
+			const findOpener = (id: string) => {
+				const active = document.activeElement;
+				if (active instanceof HTMLElement && active !== document.body && !active.closest(".popup-bg") && active.tabIndex >= 0) return active;
+				// Mouse clicks on a card or a deep link leave nothing focused.
+				return id.startsWith("item-popup-") ? document.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id.replace("item-popup-", ""))}"] .card-open`) : null;
+			};
+
+			const restoreFocus = () => {
+				if (!popupOpener) return;
+				const catalog = popupOpener.closest<HTMLElement>(".cards-container.fade-active");
+				const clipped = catalog && popupOpener.getBoundingClientRect().bottom > catalog.getBoundingClientRect().bottom;
+				// A card in the clipped part of the catalog would unfold it and move the page; stay at the catalog instead.
+				if (clipped) catalog.setAttribute("tabindex", "-1");
+				(clipped ? catalog : popupOpener).focus({ preventScroll: true });
+			};
+
+			// Turn the close button's strip into a title bar once it sticks to the top.
+			document.querySelectorAll<HTMLElement>(".popup-bg").forEach(popupBg => {
+				popupBg.addEventListener("scroll", () => popupBg.classList.toggle("is-scrolled", popupBg.scrollTop > parseFloat(getComputedStyle(popupBg).paddingTop)), { passive: true });
+			});
+
 			window.popupCtrl = (id = "", action = "open", updateUrl = true, find = null) => {
 				const popupBg = find || (document.querySelector(`#${id} + .popup-bg`) as HTMLElement | null);
 				if (!popupBg || !(popupBg instanceof HTMLElement)) return;
 				const isItem = popupBg.classList.contains("item-popup-bg");
 				if (action === "open") {
 					const switchingItem = isItem && !!document.querySelector(".item-popup-bg.show");
+					if (!switchingItem) popupOpener = findOpener(id);
 					popupBg.classList.toggle("is-switching", switchingItem);
 					if (isItem) {
 						document.querySelectorAll<HTMLElement>(".item-popup-bg.show").forEach(previous => {
@@ -201,6 +265,7 @@ const defaultSchema = {
 								page_path: window.location.pathname
 							});
 						} else {
+							document.title = originalTitle;
 							history.pushState({ popupId: id, type: "anchor" }, "", `#${id}`);
 						}
 					}
@@ -208,12 +273,20 @@ const defaultSchema = {
 				} else {
 					popupBg.classList.remove("show");
 					const hide = () => {
+						// Reopened while fading out, for example with the Back button.
+						if (popupBg.classList.contains("show")) return;
 						popupBg.style.display = "none";
 						// dispatch popupClosed after it's hidden
 						const closingPopup = popupBg.previousElementSibling as HTMLElement | null;
 						const closingId = closingPopup ? closingPopup.id : id;
 						document.dispatchEvent(new CustomEvent("popupClosed", { detail: { id: closingId } }));
-						if (!document.querySelector(".popup-bg.show")) lenis.start();
+						if (!document.querySelector(".popup-bg.show")) {
+							lenis.start();
+							// Leave focus alone if the reader has already moved on.
+							const active = document.activeElement;
+							if (!active || active === document.body || active.closest(".popup-bg")) restoreFocus();
+							popupOpener = null;
+						}
 					};
 					if (isItem && !updateUrl) hide();
 					else setTimeout(hide, 300);
@@ -328,6 +401,11 @@ const defaultSchema = {
 				});
 
 				// Open popup if state contains popup info
+				// Entries carry no title of their own; an item entry names the item, everything else the page.
+				const itemId = window.location.pathname.match(/\/item\/([^/]+)/)?.[1];
+				const itemName = itemId && document.querySelector(`#item-popup-${CSS.escape(itemId)} + .popup-bg .title-row h3`)?.textContent;
+				document.title = itemName ? itemName + originalSite : originalTitle;
+
 				if (event.state && event.state.popupId) {
 					// Scroll to Items section if it's an item popup
 					if (event.state.type === "item") {
@@ -386,10 +464,29 @@ const defaultSchema = {
 			});
 
 			document.addEventListener("keydown", event => {
+				const openPopup = document.querySelector<HTMLElement>(".popup-bg.show");
+				if (!openPopup) return;
 				if (event.key === "Escape" || event.key === "Esc") {
-					const openPopups = document.querySelector(".popup-bg.show");
-					openPopups && window.popupCtrl("", "close", true, openPopups);
+					window.popupCtrl("", "close", true, openPopup);
+				} else if (event.key === "Tab") {
+					// Keep Tab inside the dialog. The saved list floats above item dialogs, so it stays in the loop there.
+					const scopes = [openPopup, ...(openPopup.classList.contains("item-popup-bg") ? document.querySelectorAll<HTMLElement>("#interestButton, #interestPopover.active") : [])];
+					const stops = scopes
+						.flatMap(scope => [scope, ...scope.querySelectorAll<HTMLElement>("a[href], button, input, textarea, select, summary, [tabindex]")])
+						.filter(el => el.matches("a[href], button:not(:disabled), input, textarea, select, summary, [tabindex='0']") && el.checkVisibility({ visibilityProperty: true }));
+					if (!stops.length) return;
+					const index = stops.indexOf(document.activeElement as HTMLElement);
+					const next = event.shiftKey ? (index <= 0 ? stops.length - 1 : index - 1) : (index + 1) % stops.length;
+					event.preventDefault();
+					stops[next].focus();
 				}
+			});
+
+			// Switch language in place: keep the open item or section instead of returning to the top of the page.
+			document.querySelector<HTMLAnchorElement>(".lang-switch")?.addEventListener("click", event => {
+				const link = event.currentTarget as HTMLAnchorElement;
+				const item = window.location.pathname.match(/\/item\/[^/]+\/?$/)?.[0];
+				link.href = new URL(link.href).pathname.replace(/\/item\/.*$/, "/").replace(/\/$/, "") + (item || "/") + window.location.hash;
 			});
 
 			window.addEventListener("beforeprint", () => {
@@ -474,8 +571,15 @@ const defaultSchema = {
 				scrollbar-color: hsla(0, 0%, 46%, 0.5) transparent;
 			}
 
-			body:has(.show) {
+			body:has(.show),
+			body:has(.nav-menu.active) {
 				overflow: hidden;
+			}
+
+			/* Nothing can be saved from these dialogs, so the floating button would only cover their text. */
+			body:has(.popup-bg.show:not(.item-popup-bg)) .interest-button,
+			body:has(.nav-menu.active) :is(.interest-button, .interest-popover) {
+				visibility: hidden;
 			}
 
 			.aos-fadeIn {
@@ -498,6 +602,14 @@ const defaultSchema = {
 			.aos-fadeInBottom.appeared {
 				opacity: 1;
 				transform: translateY(0);
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.aos,
+				.aos * {
+					transition-duration: 0.01ms !important;
+					transition-delay: 0s !important;
+				}
 			}
 
 			section {

@@ -31,7 +31,7 @@ const items: Record<string, ItemDataRaw> = itemData as Record<string, ItemDataRa
  */
 export function findItemByNameOrId(itemNameOrId: string): { itemId: string; itemData: ItemDataRaw; subItemData?: ItemDataRaw["sub"][0] } | null {
 	// First try direct ID match
-	if (items[itemNameOrId]) {
+	if (Object.hasOwn(items, itemNameOrId)) {
 		return { itemId: itemNameOrId, itemData: items[itemNameOrId] };
 	}
 
@@ -99,6 +99,28 @@ export function getBenefitLocalizedName(benefit: PlanBenefit, lang: string = "zh
 
 function planIncludesItem(plan: Plan, itemId: string): boolean {
 	return plan.benefits.some(benefit => isBenefitIncluded(benefit) && resolveBenefitItem(benefit)?.itemId === itemId);
+}
+
+/** Benefits of a plan as short lines such as "贈票 4 張", for places without the comparison table. */
+export function getPlanBenefits(planId: string, lang: string, units: Record<string, string>, booth: { single: string; multiple: string }): string[] {
+	const plan = plans.find(plan => plan.id === planId);
+	if (!plan) return [];
+	return plan.benefits.filter(isBenefitIncluded).map(benefit => {
+		const name = getBenefitLocalizedName(benefit, lang);
+		const quantity = benefit.quantity.trim();
+		if (/^o$/i.test(quantity)) return name;
+		const resolved = resolveBenefitItem(benefit);
+		const count = Number(quantity);
+		if (resolved?.itemId === "28" && !isNaN(count)) return `${name} ${count > 1 ? booth.multiple.replace("{count}", quantity) : booth.single}`;
+		const unit = resolved?.itemData.unit || "";
+		const localized = isNaN(count) ? "" : units[unit] || unit;
+		return [name, quantity, lang === "en" && count === 1 ? localized.replace(/ies$/, "y").replace(/s$/, "") : localized].filter(Boolean).join(" ");
+	});
+}
+
+/** Whether only one sponsor can take this item (or the item a sub-option belongs to). */
+export function isExclusiveItem(itemId: string): boolean {
+	return findItemByNameOrId(itemId)?.itemData.quantity === "獨家";
 }
 
 /**

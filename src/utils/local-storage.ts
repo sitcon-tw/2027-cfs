@@ -27,12 +27,20 @@ function dispatchItemsChangeEvent(): void {
 	window.dispatchEvent(event);
 }
 
+/** Storage can be edited or left over from older versions; skip anything the page could not show. */
+function isSavedItem(item: unknown): item is InterestedItem {
+	if (!item || typeof item !== "object") return false;
+	const entry = item as Record<string, unknown>;
+	return typeof entry.id === "string" && ["title", "deadline", "price"].every(key => entry[key] === undefined || typeof entry[key] === "string");
+}
+
 export function getInterestedItems(): InterestedItem[] {
 	if (typeof window === "undefined") return [];
 
 	try {
 		const items = localStorage.getItem(INTEREST_ITEMS_KEY);
-		return items ? JSON.parse(items) : [];
+		const parsed = items ? JSON.parse(items) : [];
+		return Array.isArray(parsed) ? parsed.filter(isSavedItem) : [];
 	} catch (error) {
 		console.error("Error getting interested items from localStorage:", error);
 		return [];

@@ -1,29 +1,38 @@
 ---
+// The track repeats each strip three times to loop; only the first copy is announced.
+import { wrapWords } from "../../utils/word-break";
 import upper from "@assets/img/sponsor_upper.svg";
 import lower from "@assets/img/sponsor_lower.svg";
 
-const { t } = Astro.props;
+const { t, lang } = Astro.props;
+const strips = [
+	{ image: upper, reverse: false, alt: lang === "en" ? "Logos of past SITCON sponsors and partners, part 1" : "SITCON 歷年贊助與合作夥伴 Logo（一）" },
+	{ image: lower, reverse: true, alt: lang === "en" ? "Logos of past SITCON sponsors and partners, part 2" : "SITCON 歷年贊助與合作夥伴 Logo（二）" }
+].map(strip => ({ ...strip, copies: [strip.alt, "", ""] }));
 ---
 
 <section id="sponsors">
 	<div class="sponsors-container">
-		<div class="marquee-container">
-			<div class="marquee-track">
-				<img src={upper.src} alt="SITCON Sponsors - Upper Row" class="sponsor-image" />
-				<img src={upper.src} alt="SITCON Sponsors - Upper Row" class="sponsor-image" />
-				<img src={upper.src} alt="SITCON Sponsors - Upper Row" class="sponsor-image" />
-			</div>
-		</div>
-		<h2 class="aos aos-fadeIn wrap">
-			{t.inline.map((line: string) => <span>{line}</span>)}
-		</h2>
-		<div class="marquee-container">
-			<div class="marquee-track lower-marquee">
-				<img src={lower.src} alt="SITCON Sponsors - Lower Row" class="sponsor-image" />
-				<img src={lower.src} alt="SITCON Sponsors - Lower Row" class="sponsor-image" />
-				<img src={lower.src} alt="SITCON Sponsors - Lower Row" class="sponsor-image" />
-			</div>
-		</div>
+		{
+			strips.map(({ image, reverse, copies }, index) => (
+				<>
+					{index === 1 && (
+						<h2 class="aos aos-fadeIn wrap">
+							{t.inline.map((line: string) => (
+								<span set:html={wrapWords(line, lang)} />
+							))}
+						</h2>
+					)}
+					<div class="marquee-container">
+						<div class:list={["marquee-track", { "lower-marquee": reverse }]}>
+							{copies.map(alt => (
+								<img src={image.src} width={image.width} height={image.height} alt={alt} loading="lazy" class="sponsor-image" />
+							))}
+						</div>
+					</div>
+				</>
+			))
+		}
 	</div>
 </section>
 
@@ -41,6 +50,8 @@ const { t } = Astro.props;
 	}
 
 	h2 {
+		word-break: keep-all;
+		overflow-wrap: anywhere;
 		font-size: 2.5rem;
 		margin-block: 3rem;
 		padding-block: 1rem;
@@ -53,7 +64,7 @@ const { t } = Astro.props;
 	.marquee-container {
 		width: 100%;
 		overflow: hidden;
-		opacity: 0.3;
+		opacity: 0.55;
 		margin: 2rem 0;
 	}
 
@@ -62,6 +73,10 @@ const { t } = Astro.props;
 		animation: marquee 30s linear infinite;
 		width: max-content;
 		margin: 0 auto;
+	}
+
+	.marquee-container:hover .marquee-track {
+		animation-play-state: paused;
 	}
 
 	.lower-marquee {
@@ -85,8 +100,8 @@ const { t } = Astro.props;
 	}
 
 	@media screen and (max-width: 55rem) {
-		h2 span {
-			display: inline;
+		h2 span + span {
+			margin-top: 0.5em;
 		}
 		section {
 			padding: 2rem 0;
@@ -106,7 +121,8 @@ const { t } = Astro.props;
 		}
 
 		h2 {
-			font-size: 1.8rem;
+			font-size: 1.5rem;
+			line-height: 1.5;
 			margin-block: 2rem;
 			padding-block: 0.5rem;
 		}

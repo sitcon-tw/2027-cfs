@@ -27,7 +27,7 @@ const { id, title, image = "", price = "", deadline = "", popupId, lang = "zh-Ha
 	data-item-price={price}
 	data-item-deadline={deadline}
 	data-popup-id={popupId}
-	aria-label={lang === "en" ? `Save ${title}` : `收藏${title}`}
+	aria-label={popupId ? (lang === "en" ? `Choose options for ${title}` : `選擇${title}的合作選項`) : lang === "en" ? `Save ${title}` : `收藏${title}`}
 	aria-pressed="false"
 >
 	<span class="add-icon"><Plus /></span>

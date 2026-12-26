@@ -9,6 +9,7 @@ interface Props {
 
 const { lang = "zh-Hant" } = Astro.props;
 const t = lang === "en" ? enQuotation : zhQuotation;
+const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "en/" : ""}`;
 ---
 
 <!doctype html>
@@ -43,6 +44,78 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				color: #333;
 				background: white;
 				padding: 2rem;
+			}
+
+			.toolbar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 0.5rem 1rem;
+				max-width: 210mm;
+				margin: 0 auto 2rem;
+			}
+
+			.toolbar a {
+				padding: 0.5rem 0;
+				color: #0059b8;
+				text-underline-offset: 0.2em;
+			}
+
+			.toolbar button {
+				min-height: 2.75rem;
+				padding: 0.5rem 1.25rem;
+				border: 0;
+				border-radius: 9999px;
+				background: #0171e3;
+				color: white;
+				font: inherit;
+				cursor: pointer;
+			}
+
+			.toolbar button:hover {
+				background: #0160c1;
+			}
+
+			.toolbar-actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem 1.25rem;
+			}
+
+			.toolbar-actions[hidden] {
+				display: none;
+			}
+
+			.item-benefits {
+				columns: 2;
+				column-gap: 1.5rem;
+				margin: 0.25rem 0 0 1rem;
+				font-size: 0.85rem;
+				line-height: 1.6;
+				color: #555;
+			}
+
+			.item-benefits li {
+				break-inside: avoid;
+			}
+
+			.item-exclusive {
+				display: inline-block;
+				margin-top: 0.25rem;
+				padding: 0 0.5rem;
+				border-radius: 20px;
+				background: #ff9999;
+				font-size: 0.8rem;
+			}
+
+			.item-expired {
+				display: inline-block;
+				padding: 0 0.5rem;
+				border-radius: 20px;
+				background: #5f5f64;
+				color: white;
 			}
 
 			.quotation-container {
@@ -101,6 +174,10 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				padding: 0.75rem;
 				text-align: left;
 				font-weight: 600;
+			}
+
+			.items-table th.numeric {
+				text-align: right;
 			}
 
 			.items-table td {
@@ -162,6 +239,12 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				color: #0171e3;
 			}
 
+			.summary-expired {
+				margin-top: 0.5rem;
+				font-size: 0.95rem;
+				color: #a12b23;
+			}
+
 			.summary-note {
 				margin-top: 1rem;
 				padding-top: 0.75rem;
@@ -200,19 +283,21 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 			}
 
 			.notes li {
+				position: relative;
 				margin: 0.25rem 0;
 				color: #856404;
 			}
 
 			.notes li:before {
-				content: "• ";
-				margin-right: 0.5rem;
+				content: "•";
+				position: absolute;
+				left: -0.875rem;
 			}
 
 			.empty-state {
 				text-align: center;
 				padding: 4rem 2rem;
-				color: #999;
+				color: #555;
 			}
 
 			.empty-state h2 {
@@ -224,9 +309,56 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				font-size: 1rem;
 			}
 
+			.empty-action {
+				display: inline-block;
+				margin-top: 1.5rem;
+				padding: 0.625rem 1.5rem;
+				border-radius: 9999px;
+				background: #0171e3;
+				color: white;
+				text-decoration: none;
+			}
+
 			@media print {
 				body {
 					padding: 0;
+				}
+
+				.summary-section,
+				.notes,
+				.footer {
+					break-inside: avoid;
+				}
+
+				header,
+				.quotation-info,
+				.items-table {
+					margin-bottom: 1rem;
+				}
+
+				.summary-section,
+				.notes,
+				.footer {
+					margin-top: 1rem;
+					padding: 0.75rem 1rem;
+				}
+
+				.items-table :is(th, td) {
+					padding-block: 0.4rem;
+				}
+
+				.item-benefits {
+					font-size: 0.78rem;
+					line-height: 1.4;
+				}
+
+				.notes li {
+					margin-block: 0.1rem;
+					font-size: 0.9rem;
+				}
+
+				.toolbar {
+					display: none;
 				}
 
 				.quotation-container {
@@ -270,9 +402,38 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 					height: 40px;
 				}
 			}
+
+			/* One benefit per line once the name column gets narrow; two would push the amounts off the screen. */
+			@media screen and (max-width: 820px) {
+				.item-benefits {
+					columns: 1;
+				}
+			}
+
+			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
+			@media screen and (max-width: 640px) {
+				.items-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(4)) {
+					display: none;
+				}
+
+				.items-table th {
+					white-space: nowrap;
+				}
+
+				.summary-row.total {
+					font-size: 1.25rem;
+				}
+			}
 		</style>
 	</head>
 	<body>
+		<nav class="toolbar" aria-label={t.title}>
+			<a href={home}>← {t.back}</a>
+			<span class="toolbar-actions" hidden>
+				<a href={`${home}#form`}>{t.inquire}</a>
+				<button type="button" id="print">{t.print}</button>
+			</span>
+		</nav>
 		<div class="quotation-container">
 			<header>
 				<h1>{t.title}</h1>
@@ -285,35 +446,18 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 		</div>
 
 		<script>
-			import { localizeInterestedItems } from "../utils/plan-helper.ts";
+			import { getPlanBenefits, isExclusiveItem, localizeInterestedItems } from "../utils/plan-helper.ts";
 			import { parseDeadline } from "../utils/deadline.ts";
-			import { quotation as zhQuotation } from "../i18n/zh-Hant.json";
-			import { quotation as enQuotation } from "../i18n/en.json";
+			import { getInterestedItems, isDeadlinePassed } from "../utils/local-storage.ts";
+			import { quotation as zhQuotation, plans as zhPlans, global as zhGlobal } from "../i18n/zh-Hant.json";
+			import { quotation as enQuotation, plans as enPlans, global as enGlobal } from "../i18n/en.json";
 
 			const lang = document.documentElement.lang === "en" ? "en" : "zh-Hant";
 			const locale = lang === "en" ? "en-US" : "zh-TW";
 			const t = lang === "en" ? enQuotation : zhQuotation;
-
-			interface InterestedItem {
-				id: string;
-				title: string;
-				category: string;
-				image: string;
-				deadline: string;
-				price?: string;
-			}
-
-			function getInterestedItems(): InterestedItem[] {
-				if (typeof window === "undefined") return [];
-
-				try {
-					const items = localStorage.getItem("interestItems");
-					return items ? JSON.parse(items) : [];
-				} catch (error) {
-					console.error("Error getting interested items from localStorage:", error);
-					return [];
-				}
-			}
+			const home = document.querySelector<HTMLAnchorElement>(".toolbar a")!.href;
+			const plansText = lang === "en" ? enPlans : zhPlans;
+			const globalText = lang === "en" ? enGlobal : zhGlobal;
 
 			function formatPrice(price: string): number {
 				// Check if price starts with $ or NT$ (numeric price)
@@ -333,6 +477,13 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 				return price.includes("方案包含項目") || price.includes("Plan Included");
 			}
 
+			// Saved titles come from browser storage, so never treat them as markup.
+			function escapeHtml(text: string): string {
+				const span = document.createElement("span");
+				span.textContent = text;
+				return span.innerHTML;
+			}
+
 			function generateQuotation() {
 				// Re-localize saved selections for the quotation's language, including older selections.
 				const items = localizeInterestedItems(getInterestedItems(), lang);
@@ -345,6 +496,7 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 						<div class="empty-state">
 							<h2>${t.empty_title}</h2>
 							<p>${t.empty_description}</p>
+							<a class="empty-action" href="${home}#plans">${t.empty_action}</a>
 						</div>
 					`;
 					return;
@@ -358,12 +510,17 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 
 				let totalAmount = 0;
 				let hasNonNumericPrices = false;
+				const expiredItems = items.filter(item => isDeadlinePassed(item.deadline));
+				const expiredAmount = expiredItems.reduce((sum, item) => sum + formatPrice(item.price || ""), 0);
 
 				const tableRows = items
 					.map((item, index) => {
 						const itemPrice = item.price || "";
-						const deadline = parseDeadline(item.deadline) ? item.deadline.trim() : "";
+						const deadline = parseDeadline(item.deadline)?.toLocaleDateString(locale, { year: "numeric", month: "2-digit", day: "2-digit" }) || "";
 						const isPlanItem = isPlanIncluded(itemPrice);
+						const benefits = item.id.startsWith("tier-")
+							? getPlanBenefits(item.id.slice("tier-".length), lang, globalText.unit, { single: plansText.booth_single, multiple: plansText.booth_multiple })
+							: [];
 
 						if (isPlanItem) {
 							hasNonNumericPrices = true;
@@ -379,12 +536,14 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 						<tr>
 							<td>${index + 1}</td>
 							<td>
-								<div class="item-title">${item.title}</div>
-								${deadline ? `<div class="item-deadline">${t.deadline} ${deadline}</div>` : ""}
+								<div class="item-title">${escapeHtml(item.title)}</div>
+								${benefits.length ? `<ul class="item-benefits" aria-label="${t.includes}">${benefits.map(benefit => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul>` : ""}
+								${isExclusiveItem(item.id) ? `<span class="item-exclusive">${globalText.exclusive}</span>` : ""}
+								${deadline ? `<div class="item-deadline">${t.deadline} ${escapeHtml(deadline)}${isDeadlinePassed(item.deadline) ? ` <span class="item-expired">${t.expired}</span>` : ""}</div>` : ""}
 							</td>
 							<td class="quantity-cell">1</td>
-							<td class="price-cell">${itemPrice || "—"}</td>
-							<td class="subtotal-cell">${!isPlanItem && pricePerUnit > 0 ? formatCurrency(subtotal) : itemPrice || "—"}</td>
+							<td class="price-cell">${escapeHtml(itemPrice) || "—"}</td>
+							<td class="subtotal-cell">${!isPlanItem && pricePerUnit > 0 ? formatCurrency(subtotal) : escapeHtml(itemPrice) || "—"}</td>
 						</tr>
 					`;
 					})
@@ -411,9 +570,9 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 							<tr>
 								<th style="width: 60px;">${t.number}</th>
 								<th>${t.item_name}</th>
-								<th style="width: 60px;">${t.quantity}</th>
-								<th style="width: 120px;">${t.unit_price}</th>
-								<th style="width: 120px;">${t.subtotal}</th>
+								<th class="numeric" style="width: 60px;">${t.quantity}</th>
+								<th class="numeric" style="width: 120px;">${t.unit_price}</th>
+								<th class="numeric" style="width: 120px;">${t.subtotal}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -429,6 +588,7 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 							<span>${t.total}</span>
 							<span>${formatCurrency(totalAmount)}</span>
 						</div>
+						${expiredItems.length ? `<div class="summary-expired">${t.expired_total_note.replace("{count}", String(expiredItems.length)).replace("{amount}", formatCurrency(expiredAmount))}</div>` : ""}
 						<div class="summary-note">
 							${t.tax_note.replace("{amount}", formatCurrency(Math.round(totalAmount * 0.05)))}
 						</div>
@@ -455,6 +615,11 @@ const t = lang === "en" ? enQuotation : zhQuotation;
 			// Generate quotation when page loads
 			document.addEventListener("DOMContentLoaded", () => {
 				generateQuotation();
+
+				// Nothing to print until something is selected.
+				if (document.querySelector(".empty-state")) return;
+				document.querySelector(".toolbar-actions")?.removeAttribute("hidden");
+				document.getElementById("print")?.addEventListener("click", () => window.print());
 
 				// Auto-trigger print dialog after a short delay to ensure content is rendered
 				setTimeout(() => {

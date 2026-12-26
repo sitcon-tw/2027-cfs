@@ -10,15 +10,19 @@
 		"plan": "Plans",
 		"langChange": "中文",
 		"contact": "Contact Us",
-		"export": "Export PDF",
-		"opendream": "Open Dream"
+		"export": "PDF overview",
+		"opendream": "Open Dream",
+		"items": "Items"
 	},
 	"hero": {
 		"title": "Students Need a Stage, Industries Need Talent,",
 		"title2": "SITCON is Where We Meet",
 		"subtitle": "Students' Information Technology Conference 2027",
 		"subtitle2": "Sponsorship Prospectus",
-		"image_alt": "SITCON 2026 main hall packed with attendees facing the stage"
+		"image_alt": "SITCON 2026 main hall packed with attendees facing the stage",
+		"event": "March 13, 2027 · Academia Sinica, Taipei",
+		"cta_plans": "View plans",
+		"cta_contact": "Talk to us"
 	},
 	"intro": {
 		"sentence1": "SITCON is a student community dedicated to computing education and championing open-source culture. ",
@@ -88,7 +92,7 @@
 		"title2": "we're ready.",
 		"date": "Saturday, March 13, 2027",
 		"location": "Academia Sinica, Humanities and Social Sciences Building",
-		"popup_label": "View event details and the organizing team",
+		"popup_label": "Event details and organizing team",
 		"popup_btn": "View event details and the organizing team",
 		"activity_schedule": "Event Schedule",
 		"place_detail": "Venue Details",
@@ -221,12 +225,30 @@
 		"coverage_title": "Media coverage",
 		"recognition_title": "Recognized across Taiwan",
 		"coverage": [
-			{ "source": "Office of the President, Republic of China (Taiwan)", "alt": "Office of the President, Republic of China (Taiwan) · SITCON 2026" },
-			{ "source": "Central News Agency (CNA)", "alt": "Central News Agency · SITCON 2026" },
-			{ "source": "AI 天下 (CommonWealth Magazine)", "alt": "AI 天下 coverage of the 2026 Taiwan AI Impact Awards Open Source Contribution Award recipients" },
-			{ "source": "3rd Youth Volunteer Awards — Volunteer Capability Award", "alt": "SITCON team at the 3rd Youth Volunteer Awards ceremony" },
-			{ "source": "4th ACT Taiwan Agile Awards — Agile Organization of the Year", "alt": "SITCON team receiving the 2026 Taiwan Agile Awards Agile Organization of the Year award" },
-			{ "source": "Much TV", "alt": "Era News · SITCON 2026" }
+			{
+				"source": "Office of the President, Republic of China (Taiwan)",
+				"alt": "Office of the President, Republic of China (Taiwan) · SITCON 2026"
+			},
+			{
+				"source": "Central News Agency (CNA)",
+				"alt": "Central News Agency · SITCON 2026"
+			},
+			{
+				"source": "AI 天下 (CommonWealth Magazine)",
+				"alt": "AI 天下 coverage of the 2026 Taiwan AI Impact Awards Open Source Contribution Award recipients"
+			},
+			{
+				"source": "3rd Youth Volunteer Awards — Volunteer Capability Award",
+				"alt": "SITCON team at the 3rd Youth Volunteer Awards ceremony"
+			},
+			{
+				"source": "4th ACT Taiwan Agile Awards — Agile Organization of the Year",
+				"alt": "SITCON team receiving the 2026 Taiwan Agile Awards Agile Organization of the Year award"
+			},
+			{
+				"source": "Much TV",
+				"alt": "Era News · SITCON 2026"
+			}
 		]
 	},
 	"plans": {
@@ -255,7 +277,13 @@
 			"appointment_exposure": "Appointment exposure",
 			"logo_exposure": "Logo exposure",
 			"not_available": "—"
-		}
+		},
+		"selected": "Saved",
+		"included": "Included",
+		"not_included": "Not included",
+		"booth_single": "Standard",
+		"booth_multiple": "{count}× size",
+		"scroll_note": "{count} tiers from {price}. Swipe sideways to compare."
 	},
 	"items": {
 		"title": "Explore Partnership Opportunities",
@@ -268,12 +296,14 @@
 		"showLess": "Show Less",
 		"interestedItems": "Interested Items",
 		"noInterestedItems": "No items saved yet",
-		"shareInterestedItemsText": "You can send your selected items with the contact form.",
+		"shareInterestedItemsText": "Your selected items are attached to the contact form automatically.",
 		"introduction": "Introduction",
-		"downloadQuote": "Download Quote",
+		"downloadQuote": "Open quote",
 		"viewPlanDetails": "View Plan Details",
 		"contactUs": "Contact Us",
-		"subtotal": "Subtotal"
+		"subtotal": "Subtotal",
+		"noInterestedItemsHint": "Press “Interested” on a plan or “+” on an item to add it here.",
+		"savedSummary": "{count} saved · {amount}"
 	},
 	"opendream": {
 		"independent_note": "Open Dream can be sponsored independently, without a tiered package.",
@@ -301,7 +331,7 @@
 		"price_note": "Program details and pricing are still being finalized; the official announcement prevails.",
 		"popup_label": "Full program details",
 		"popup": {
-			"title": "Open Dream Program Details",
+			"title": ["Open Dream Program", "Details"],
 			"hero": {
 				"headline": "Help every student who wants to come make it to SITCON",
 				"description": "SITCON is free to attend, but travel and lodging can still be barriers. Your support helps more students join the conference and meet the information technology community."
@@ -437,7 +467,10 @@
 			"deep": "Deep Tier",
 			"forward": "Forward Tier",
 			"sprout": "Sprout Tier"
-		}
+		},
+		"expired": "Deadline passed",
+		"expired_notice": "The deadline for this item has passed, so please check with our team whether it can still be arranged.",
+		"expired_action": "Contact us"
 	},
 	"addons": {
 		"title": "Add-ons",
@@ -496,7 +529,7 @@
 		"title": "in East Asia for 14 years",
 		"stats": [
 			{
-				"number": "15000",
+				"number": "15,000",
 				"label": "participants"
 			},
 			{
@@ -512,7 +545,7 @@
 				"label": "summer camps"
 			},
 			{
-				"number": "1500",
+				"number": "1,500",
 				"label": "passionate volunteers"
 			}
 		],
@@ -728,7 +761,14 @@
 		],
 		"non_numeric_note": "Some items are included in sponsorship plans. The total only includes separately priced items and plan fees.",
 		"organization": "SITCON Students' Information Technology Conference",
-		"generated_note": "This quotation was automatically generated on {date}."
+		"generated_note": "This quotation was automatically generated on {date}.",
+		"expired": "Deadline passed",
+		"back": "Back to the prospectus",
+		"print": "Print / save as PDF",
+		"expired_total_note": "Includes {count} past the deadline ({amount}); please check with our team.",
+		"empty_action": "View plans",
+		"includes": "Included benefits",
+		"inquire": "Inquire with this list"
 	},
 	"footer": {
 		"collaboration": "Future Collaboration",

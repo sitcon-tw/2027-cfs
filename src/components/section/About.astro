@@ -14,7 +14,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 ---
 
 <section id="about" class="about-section">
-	<h2><span>{t.subtitle}</span>{t.title}</h2>
+	<h2 class="wrap"><span>{t.subtitle}</span>{lang === "en" && " "}{t.title}</h2>
 	<div class="stats-cards wrap">
 		{
 			[
@@ -35,7 +35,9 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 					data: [t.stats[4]]
 				}
 			].map((card, i) => (
-				<div class="stat-card" role="img" aria-label={t.stats_alt?.[i]} style={`background: url(${card.image}) lightgray 50% / cover no-repeat;`}>
+				<div class="stat-card" style={`background: url(${card.image}) lightgray 50% / cover no-repeat;`}>
+					{/* The photo is a background; describe it without hiding the figures from screen readers. */}
+					<span class="photo-alt" role="img" aria-label={t.stats_alt?.[i]} />
 					<div class={"card-content aos aos-fadeIn" + (card.data[0].label == "meetups and talks" ? " space" : "")}>
 						{card.data.map(stat => (
 							<div>
@@ -179,7 +181,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	.review-note {
 		font-size: 0.75rem;
 		font-weight: 400;
-		color: #a1a1aa;
+		color: var(--gray);
 		margin-top: 1rem;
 		line-height: 1.5;
 	}
@@ -231,9 +233,9 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	}
 	#level-info {
 		margin-top: 1rem;
-		padding: 1rem 2rem;
-		font-weight: 700;
-		line-height: 125%;
+		padding: 1rem 0;
+		font-size: 0.9rem;
+		line-height: 1.8;
 	}
 	.stats-cards {
 		gap: 1rem;
@@ -304,9 +306,19 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 		text-align: center;
 	}
 
+	#about > :global(.detail-btn) {
+		opacity: 1;
+	}
+
+	.photo-alt {
+		position: absolute;
+		inset: 0;
+	}
+
 	.review-number {
-		color: #708dfa;
+		color: #4a68e0;
 		font-size: 1.5em;
+		margin-inline: 0.15em;
 	}
 
 	.space .stat-label {
@@ -364,7 +376,7 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 		}
 
 		.container {
-			padding: 0.7rem;
+			padding: 1.25rem;
 		}
 	}
 
@@ -464,6 +476,21 @@ const socialMediaColors = ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0", "#9966FF"
 	}
 
 	@media print {
+		/* Four cards per row on A4, also with thousands separators. */
+		.stat-card {
+			padding-inline: 0.5rem;
+			min-width: 0;
+		}
+		.stat-number {
+			font-size: 1.75rem;
+		}
+		.stat-label {
+			font-size: 0.8rem;
+			white-space: normal;
+		}
+		.card-content {
+			gap: 0.5rem;
+		}
 		#about {
 			padding: 0;
 			margin-top: 24pt;

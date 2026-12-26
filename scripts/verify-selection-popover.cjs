@@ -12,7 +12,7 @@ let items = [];
 let selecting = true;
 const pending = [];
 const classes = new Set();
-const popover = { classList: { add: value => classes.add(value), remove: value => classes.delete(value), contains: value => classes.has(value) } };
+const popover = { querySelector: () => null, classList: { add: value => classes.add(value), remove: value => classes.delete(value), contains: value => classes.has(value) } };
 const count = { textContent: "" };
 const expansion = Object.assign(new EventTarget(), {
 	style: {},

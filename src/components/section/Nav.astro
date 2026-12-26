@@ -3,20 +3,31 @@ const { t, lang } = Astro.props;
 import Button from "../Button.astro";
 ---
 
-<nav aria-label="Main Navigation" class="navbar">
+<nav aria-label={lang === "en" ? "Main navigation" : "主選單"} class="navbar">
 	<div class="nav-container wrap">
 		<a href="#"><h1 class="nav-title">{t.title}</h1></a>
-		<Button class="hamburger" size="icon" color="transparent" hoverColor="transparent" textColor="var(--black)" aria-label="Toggle menu" aria-expanded="false">
+		<Button
+			class="hamburger"
+			size="icon"
+			color="transparent"
+			hoverColor="transparent"
+			textColor="var(--black)"
+			aria-label={lang === "en" ? "Menu" : "選單"}
+			aria-expanded="false"
+			aria-controls="nav-menu"
+		>
 			<span class="hamburger-line"></span>
 			<span class="hamburger-line"></span>
 			<span class="hamburger-line"></span>
 		</Button>
-		<div class="nav-menu" id="nav-menu">
+		{/* lenis-scroll: on short screens the menu scrolls by itself, so the wheel must stay native here. */}
+		<div class="nav-menu lenis-scroll" id="nav-menu">
 			<a href="#about" class="nav-link">{t.data}</a>
 			<a href="#time" class="nav-link">{t.info}</a>
 			<a href="#plans" class="nav-link">{t.plan}</a>
-			<a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/` + (t.langChange == "中文" ? "" : "en/")} class="nav-link lang-switch">{t.langChange}</a>
-			<Button href="mailto:contact@sitcon.org" size="compact" color="#0171e3" hoverColor="color-mix(in srgb, #0171e3 85%, black)" class="nav-link contact-btn">{t.contact}</Button>
+			<a href="#items" class="nav-link">{t.items}</a>
+			<a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/` + (t.langChange == "中文" ? "" : "en/")} class="nav-link lang-switch" lang={lang === "en" ? "zh-Hant" : "en"}>{t.langChange}</a>
+			<Button href="#form" size="compact" color="#0171e3" hoverColor="color-mix(in srgb, #0171e3 85%, black)" class="nav-link contact-btn">{t.contact}</Button>
 			<Button
 				color="#e8e8ed"
 				hoverColor="#d0d0d5"
@@ -39,9 +50,9 @@ import Button from "../Button.astro";
 		left: 0;
 		right: 0;
 		z-index: 10;
-		background: rgba(250, 250, 252, 0.8);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
+		/* Solid: headings passing underneath must not mix with the links. */
+		background: #fafafc;
+		box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 	}
 
 	.nav-container {
@@ -121,24 +132,37 @@ import Button from "../Button.astro";
 			right: 0;
 			flex-direction: column;
 			padding: 3rem 1rem 1rem;
-			gap: 2rem;
+			gap: 0.75rem;
 			opacity: 0;
-			background: rgba(250, 250, 252, 0.95);
-			backdrop-filter: blur(10px);
-			-webkit-backdrop-filter: blur(10px);
+			/* Also takes the closed menu's links out of the tab order. */
+			visibility: hidden;
+			background: #fafafc;
 			border-top: 1px solid rgba(232, 232, 237, 0.6);
-			transition: opacity 0.3s ease;
+			transition:
+				opacity 0.3s ease,
+				visibility 0.3s;
 			height: calc(100dvh - 4rem);
-			pointer-events: none;
+			overflow-y: auto;
 		}
 
 		.nav-menu.active {
 			opacity: 1;
-			pointer-events: auto;
+			visibility: visible;
 		}
 
 		.nav-menu :global(.nav-link) {
+			flex: none;
 			text-align: center;
+			font-size: 1.125rem;
+		}
+
+		.nav-menu :global(.nav-link:not(.site-button)) {
+			padding: 0.625rem 1.5rem;
+		}
+
+		.nav-menu :global(.nav-link.site-button) {
+			--site-button-height: 2.75rem;
+			min-width: 12rem;
 		}
 	}
 
@@ -158,6 +182,10 @@ import Button from "../Button.astro";
 			overflow: hidden;
 			text-overflow: ellipsis;
 		}
+		/* The English title is longer; step it down so it is not cut off. */
+		:global(html[lang="en"]) .nav-title {
+			font-size: clamp(0.75rem, 3.5vw, 1rem);
+		}
 		:global(.site-button.hamburger) {
 			flex-shrink: 0;
 		}
@@ -174,7 +202,7 @@ import Button from "../Button.astro";
 </style>
 
 <script>
-	document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]').forEach(anchor => {
+	document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"], #hero a[href^="#"], #highlights a[href^="#"]').forEach(anchor => {
 		anchor.addEventListener("click", event => {
 			if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			const href = anchor.getAttribute("href")!;
@@ -199,18 +227,23 @@ import Button from "../Button.astro";
 
 	const hamburger = document.querySelector(".hamburger") as HTMLButtonElement;
 	const navMenu = document.querySelector(".nav-menu") as HTMLDivElement;
-	hamburger.addEventListener("click", () => {
-		const isExpanded = hamburger.getAttribute("aria-expanded") === "true";
-		hamburger.setAttribute("aria-expanded", String(!isExpanded));
-		hamburger.classList.toggle("active");
-		navMenu.classList.toggle("active");
+	const setMenu = (open: boolean) => {
+		hamburger.setAttribute("aria-expanded", String(open));
+		hamburger.classList.toggle("active", open);
+		navMenu.classList.toggle("active", open);
+	};
+	hamburger.addEventListener("click", () => setMenu(hamburger.getAttribute("aria-expanded") !== "true"));
+	navMenu.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setMenu(false)));
+	document.addEventListener("keydown", event => {
+		if (event.key !== "Escape" || !navMenu.classList.contains("active")) return;
+		setMenu(false);
+		hamburger.focus();
 	});
-
-	navMenu.querySelectorAll("a").forEach(link =>
-		link.addEventListener("click", () => {
-			hamburger.setAttribute("aria-expanded", "false");
-			hamburger.classList.remove("active");
-			navMenu.classList.remove("active");
-		})
-	);
+	// The menu covers the page, so leaving it by keyboard closes it.
+	navMenu.addEventListener("focusout", event => {
+		const next = event.relatedTarget;
+		if (next instanceof Node && !navMenu.contains(next) && next !== hamburger) setMenu(false);
+	});
+	// Rotating or resizing up to the desktop layout must not leave the page locked behind a menu that is gone.
+	window.matchMedia("(min-width: 72.01rem)").addEventListener("change", event => event.matches && setMenu(false));
 </script>
