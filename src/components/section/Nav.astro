@@ -20,7 +20,8 @@ import Button from "../Button.astro";
 			<span class="hamburger-line"></span>
 			<span class="hamburger-line"></span>
 		</Button>
-		<div class="nav-menu" id="nav-menu">
+		{/* lenis-scroll: on short screens the menu scrolls by itself, so the wheel must stay native here. */}
+		<div class="nav-menu lenis-scroll" id="nav-menu">
 			<a href="#about" class="nav-link">{t.data}</a>
 			<a href="#time" class="nav-link">{t.info}</a>
 			<a href="#plans" class="nav-link">{t.plan}</a>

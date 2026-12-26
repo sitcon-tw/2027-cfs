@@ -94,8 +94,26 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		link.href = `mailto:contact@sitcon.org${query}`;
 		return link;
 	}
+	const answer = (name: string) => form?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)?.value.trim() || "";
+	/** The message as it is sent: what was typed, followed by the current selection. */
+	function messageText() {
+		const items = selectionText();
+		return [answer("message"), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n");
+	}
+	/** An email with what the form shows right now. */
+	function mailQuery() {
+		const organization = answer("organization");
+		const lines = en
+			? [`Organization: ${organization}`, `Name: ${answer("name")}`, `Contact: ${answer("contact")}`, "", messageText()]
+			: [`單位名稱：${organization}`, `如何稱呼您：${answer("name")}`, `聯絡方式：${answer("contact")}`, "", messageText()];
+		const subject = en ? `SITCON 2027 sponsorship inquiry: ${organization}` : `SITCON 2027 贊助洽詢：${organization}`;
+		return `?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n").trim())}`;
+	}
+	// Shown after a failed request; follows every later edit until the status changes.
+	let fallbackLink: HTMLAnchorElement | null = null;
 	function showStatus(tone: "" | "sent" | "error", ...parts: (string | Node)[]) {
 		if (!status) return;
+		fallbackLink = null;
 		status.dataset.tone = tone;
 		status.replaceChildren(...parts);
 	}
@@ -113,6 +131,7 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 	const onAnswersChanged = () => {
 		if (sending) changedWhileSending = true;
 		else setSent(false);
+		if (fallbackLink) fallbackLink.href = `mailto:contact@sitcon.org${mailQuery()}`;
 	};
 	form?.addEventListener("input", onAnswersChanged);
 	window.addEventListener("itemsChange", onAnswersChanged);
@@ -130,10 +149,8 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 		const body = new FormData();
 		const entries = { organization: "entry.1867519928", name: "entry.1660888396", contact: "entry.1209239304" };
 		for (const [name, entry] of Object.entries(entries)) body.set(entry, String(values.get(name) || "").trim());
-		const items = selectionText();
 		const count = getInterestedItems().length;
-		const message = [String(values.get("message") || "").trim(), items ? `${en ? "Plans / items of interest:" : "感興趣的方案／品項："}\n${items}` : ""].filter(Boolean).join("\n\n");
-		body.set("entry.65159086", message);
+		body.set("entry.65159086", messageText());
 		sending = true;
 		changedWhileSending = false;
 		// Not `disabled`: that would drop keyboard focus to the top of the page.
@@ -153,18 +170,9 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 			sent = true;
 		} catch {
 			// Everything typed stays in the form; the email link carries the same content as a way out.
-			const text = (name: string) => String(values.get(name) || "").trim();
-			const lines = en
-				? [`Organization: ${text("organization")}`, `Name: ${text("name")}`, `Contact: ${text("contact")}`, "", message]
-				: [`單位名稱：${text("organization")}`, `如何稱呼您：${text("name")}`, `聯絡方式：${text("contact")}`, "", message];
-			const subject = en ? `SITCON 2027 sponsorship inquiry: ${text("organization")}` : `SITCON 2027 贊助洽詢：${text("organization")}`;
-			const query = `?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n").trim())}`;
-			showStatus(
-				"error",
-				`${form.dataset.error || "Please try again."}${en ? " What you typed is still here. You can also " : "。填寫的內容都還在，也可以"}`,
-				mailLink(en ? "send it by email instead" : "改用 Email 寄出（自動帶入內容）", query),
-				en ? "." : "。"
-			);
+			const link = mailLink(en ? "send it by email instead" : "改用 Email 寄出（自動帶入內容）", mailQuery());
+			showStatus("error", `${form.dataset.error || "Please try again."}${en ? " What you typed is still here. You can also " : "。填寫的內容都還在，也可以"}`, link, en ? "." : "。");
+			fallbackLink = link;
 		} finally {
 			sending = false;
 			button.removeAttribute("aria-disabled");

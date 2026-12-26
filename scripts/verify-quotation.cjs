@@ -147,6 +147,28 @@ const expectedTotal = cases.reduce((total, testCase) => total + testCase.amount,
 		assert.equal(await page.evaluate(() => window.quotationPrinted), undefined, "An empty quotation must not open the print dialog");
 		console.log(`PASS ${lang}: localized empty quotation`);
 	}
+	// Every plan, with an option it includes, fits the screen at any width; print keeps all five columns.
+	for (const languagePath of ["", "en/"]) {
+		await page.goto(base + languagePath + "quotation", { waitUntil: "domcontentloaded" });
+		for (const planId of ["navigator", "deep_cultivation", "visionary", "new_sprout"]) {
+			await page.evaluate(id => localStorage.setItem("interestItems", JSON.stringify([{ id: `tier-${id}` }, { id: "12-sub-0" }, { id: "2" }])), planId);
+			await page.reload({ waitUntil: "load" });
+			await page.locator(".items-table").waitFor();
+			for (const width of [320, 390, 480, 481, 540, 600, 640, 641, 700, 768, 769, 820, 1024]) {
+				await page.setViewportSize({ width, height: 844 });
+				const { overflow, clipped } = await page.evaluate(() => ({
+					overflow: document.documentElement.scrollWidth - innerWidth,
+					clipped: [...document.querySelectorAll(".subtotal-cell, .summary-row.total span")].filter(el => el.getBoundingClientRect().right > innerWidth).length
+				}));
+				assert.ok(overflow <= 0 && clipped === 0, `${languagePath || "zh/"} ${planId} ${width}px: ${overflow}px over, ${clipped} amounts cut off`);
+			}
+			await page.emulateMedia({ media: "print" });
+			await page.setViewportSize({ width: 540, height: 844 });
+			assert.equal(await page.locator(".items-table th:visible").count(), 5, "Print keeps every column");
+			await page.emulateMedia({ media: null });
+		}
+		console.log(`PASS ${languagePath || "zh/"} quotation fits 320-1024px for all four plans and prints five columns`);
+	}
 	assert.deepEqual(errors, []);
 	await context.close();
 	await browser.close();

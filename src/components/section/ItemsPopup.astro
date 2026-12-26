@@ -251,14 +251,27 @@ const items = itemsUnsorted.sort((a, b) => {
 		tag.classList.add("is-expired");
 		tag.closest(".popup-content")?.querySelector(".expired-notice")?.removeAttribute("hidden");
 	});
+	/** Leave the list and any open dialog for a section of the page, and take keyboard focus along. */
+	const goToSection = (section: HTMLElement, focusTarget: HTMLElement = section) => {
+		closePopover();
+		const go = (immediate: boolean) => {
+			window.scrollPageTo(section, { immediate, offset: -32 });
+			if (focusTarget === section && !section.hasAttribute("tabindex")) {
+				section.setAttribute("tabindex", "-1");
+				section.addEventListener("blur", () => section.removeAttribute("tabindex"), { once: true });
+			}
+			focusTarget.focus({ preventScroll: true });
+		};
+		const dialog = document.querySelector<HTMLElement>(".popup-bg.show");
+		if (!dialog) return go(false);
+		// The page cannot scroll until the dialog is gone; the timeout runs after its closing handler has unlocked it.
+		document.addEventListener("popupClosed", () => setTimeout(() => go(true), 0), { once: true });
+		window.popupCtrl("", "close", true, dialog);
+	};
 	document.querySelectorAll<HTMLElement>(".expired-notice a").forEach(link =>
 		link.addEventListener("click", event => {
 			event.preventDefault();
-			window.popupCtrl("", "close", true, link.closest(".popup-bg"));
-			setTimeout(() => {
-				window.scrollPageTo(document.getElementById("form")!, { offset: -32 });
-				document.getElementById("organization")?.focus({ preventScroll: true });
-			}, 320);
+			goToSection(document.getElementById("form")!, document.getElementById("organization")!);
 		})
 	);
 
@@ -469,16 +482,12 @@ const items = itemsUnsorted.sort((a, b) => {
 			if (shouldContact()) {
 				// Navigate to Form section if user has already visited Plans
 				const formSection = document.getElementById("form");
-				if (formSection) {
-					window.scrollPageTo(formSection, { immediate: false, offset: -32 });
-					closePopover();
-				}
+				if (formSection) goToSection(formSection);
 			} else {
 				// Navigate to Plans section if user hasn't visited Plans yet
 				const plansSection = document.getElementById("plans");
 				if (plansSection) {
-					window.scrollPageTo(plansSection, { immediate: false, offset: -32 });
-					closePopover();
+					goToSection(plansSection);
 					// Mark that user has visited plans
 					hasVisitedPlans = true;
 					updateViewPlanButtonText();

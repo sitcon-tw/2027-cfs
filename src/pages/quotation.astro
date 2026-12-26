@@ -403,12 +403,15 @@ const home = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${lang === "en" ? "
 				}
 			}
 
-			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
-			@media screen and (max-width: 480px) {
+			/* One benefit per line once the name column gets narrow; two would push the amounts off the screen. */
+			@media screen and (max-width: 820px) {
 				.item-benefits {
 					columns: 1;
 				}
+			}
 
+			/* Phones: quantity is always one and the unit price repeats the subtotal, so the name gets the room. Print keeps every column. */
+			@media screen and (max-width: 640px) {
 				.items-table :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(4)) {
 					display: none;
 				}

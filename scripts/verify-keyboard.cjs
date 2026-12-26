@@ -16,11 +16,12 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 		? await chromium.connectOverCDP(process.env.CDP_URL)
 		: await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true, args: ["--no-sandbox"] });
 	const errors = [];
-	async function open(path, { width = 1440, height = 900, now = beforeDeadline, saved = [], fail = false } = {}) {
+	async function open(path, { width = 1440, height = 900, now = beforeDeadline, saved = [], fail = false, failAfter = 0 } = {}) {
 		const context = await browser.newContext({ viewport: { width, height } });
 		await context.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, async route => {
 			// Never submit test leads to the real Google Form.
 			if (route.request().url().startsWith("https://docs.google.com/forms/") && !fail) return route.fulfill({ status: 200, body: "mock response" });
+			if (failAfter) await new Promise(resolve => setTimeout(resolve, failAfter));
 			return route.abort("failed");
 		});
 		await context.addInitScript(saved => {
@@ -223,6 +224,133 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 			assert.equal(await page.locator("#contact").inputValue(), "test@example.invalid");
 			await page.context().close();
 		},
+		async "the fallback email follows edits made while sending and after a failure"(path) {
+			const page = await open(path, { fail: true, failAfter: 700, saved: [plan] });
+			const sprout = { ...plan, id: "tier-new_sprout" };
+			const choose = items =>
+				page.evaluate(items => {
+					localStorage.setItem("interestItems", JSON.stringify(items));
+					window.dispatchEvent(new CustomEvent("itemsChange", { detail: { items } }));
+				}, items);
+			const mail = async () => decodeURIComponent(await page.locator("#form-message a").getAttribute("href"));
+			await page.locator("#organization").fill("Example");
+			await page.locator("#contact-name").fill("Test");
+			await page.locator("#contact").fill("first@example.invalid");
+			await page.locator("#inquiry-text").fill("first message");
+			await page.locator("#submit").click();
+			// Still waiting for the request.
+			await page.locator("#contact").fill("second@example.invalid");
+			await choose([sprout]);
+			await page.locator("#form-message a").waitFor();
+			let href = await mail();
+			for (const part of ["second@example.invalid", "first message", "35,000"]) assert.ok(href.includes(part), `while sending: ${part}`);
+			for (const part of ["first@example.invalid", "79,000"]) assert.ok(!href.includes(part), `while sending, stale: ${part}`);
+			// After the failure.
+			await page.locator("#organization").fill("Example Two");
+			await page.locator("#contact").fill("third@example.invalid");
+			await page.locator("#inquiry-text").fill("second message");
+			await choose([plan]);
+			href = await mail();
+			for (const part of ["Example Two", "third@example.invalid", "second message", "79,000"]) assert.ok(href.includes(part), `after failure: ${part}`);
+			for (const part of ["second@example.invalid", "first message", "35,000"]) assert.ok(!href.includes(part), `after failure, stale: ${part}`);
+			await choose([]);
+			assert.ok(!(await mail()).includes("79,000"), "Removed selections leave the email");
+			await page.context().close();
+		},
+		async "the open menu is not covered by the saved bar, which returns afterwards"(path) {
+			for (const height of [390, 500]) {
+				const page = await open(path, { width: 844, height, saved: [plan] });
+				await page.evaluate(() => window.scrollPageTo(document.getElementById("plans")));
+				const bar = page.locator("#interestButton");
+				await bar.waitFor({ state: "visible" });
+				await page.locator(".hamburger").click();
+				await page.waitForSelector("#nav-menu.active");
+				await page.waitForTimeout(350);
+				await page.mouse.move(420, 200);
+				await page.mouse.wheel(0, 1200);
+				await page.waitForFunction(() => {
+					const link = document.querySelector(".export-btn").getBoundingClientRect();
+					return [0.1, 0.5, 0.9].every(x => [0.2, 0.5, 0.8].every(y => document.elementFromPoint(link.left + link.width * x, link.top + link.height * y)?.closest(".export-btn")));
+				});
+				assert.equal(await bar.isVisible(), false);
+				await page.keyboard.press("Escape");
+				await bar.waitFor({ state: "visible" });
+				await page.context().close();
+			}
+		},
+		async "contacting from the saved list over an item reaches the form"(path) {
+			for (const size of [
+				{ width: 1440, height: 900 },
+				{ width: 390, height: 844 }
+			]) {
+				const page = await open(path, { ...size, saved: [plan] });
+				const arrived = async () => {
+					await page.waitForFunction(() => {
+						const { top } = document.getElementById("form").getBoundingClientRect();
+						return top > -5 && top < 80;
+					});
+					await page.keyboard.press("Tab");
+					await focused(page, "#organization");
+				};
+				await page.locator('#plans [data-popup-item-id="28"] .row-open').focus();
+				await page.keyboard.press("Enter");
+				await page.waitForSelector("#item-popup-28 + .popup-bg.show");
+				await page.locator("#interestButton").click();
+				await page.locator("#viewPlanBtn").waitFor();
+				await page.locator("#viewPlanBtn").focus();
+				await page.keyboard.press("Enter");
+				await page.waitForSelector(".popup-bg.show", { state: "detached" });
+				await arrived();
+				assert.equal(new URL(page.url()).pathname, new URL(base + path).pathname);
+				const before = await page.evaluate(() => scrollY);
+				await page.mouse.move(size.width / 2, 300);
+				await page.mouse.wheel(0, 400);
+				await page.waitForFunction(before => scrollY > before + 100, before);
+				// The same button without a dialog in between.
+				await page.evaluate(() => window.scrollPageTo(document.getElementById("plans")));
+				await page.locator("#interestButton").click();
+				await page.locator("#viewPlanBtn").click();
+				await arrived();
+				await page.context().close();
+			}
+		},
+		async "tabbing through the plans on phones keeps the whole column in view"(path) {
+			for (const width of [320, 390, 430]) {
+				const page = await open(path, { width, height: 844 });
+				await page.evaluate(() => window.scrollPageTo(document.getElementById("plans")));
+				const buttons = page.locator("#plans .tier-interest-button");
+				const check = async index => {
+					assert.equal(await buttons.nth(index).evaluate(el => el === document.activeElement), true, `plan ${index + 1} has focus`);
+					await page.waitForFunction(() => {
+						const column = document.activeElement.closest(".tier-column").getBoundingClientRect();
+						const label = document.querySelector("#plans .header-label").getBoundingClientRect();
+						const table = document.querySelector("#plans .plans-table");
+						return (
+							column.left >= label.right - 1 &&
+							column.right <= table.getBoundingClientRect().right + 1 &&
+							Math.abs(table.scrollLeft - document.querySelector("#plans .plans-header-scroll").scrollLeft) <= 1
+						);
+					});
+				};
+				await page.locator("#plans").evaluate(el => {
+					el.tabIndex = -1;
+					el.focus({ preventScroll: true });
+				});
+				await page.keyboard.press("Tab");
+				// Chromium also stops at the scrollable heading itself.
+				if (!(await buttons.first().evaluate(el => el === document.activeElement))) await page.keyboard.press("Tab");
+				await check(0);
+				for (const index of [1, 2, 3]) {
+					await page.keyboard.press("Tab");
+					await check(index);
+				}
+				for (const index of [2, 1, 0]) {
+					await page.keyboard.press("Shift+Tab");
+					await check(index);
+				}
+				await page.context().close();
+			}
+		},
 		async "the language switch keeps the open item"(path) {
 			const page = await open(`${path}item/${datedId}/`);
 			await page.waitForSelector(".item-popup-bg.show");
@@ -249,6 +377,8 @@ const afterDeadline = new Date(year, month - 1, day + 1, 12);
 	};
 	// Independent checks, a few at a time.
 	const queue = Object.entries(checks).flatMap(([name, run]) => ["", "en/"].map(path => ({ name, run, path })));
+	const only = process.env.VERIFY_ONLY && new RegExp(process.env.VERIFY_ONLY);
+	if (only) queue.splice(0, queue.length, ...queue.filter(job => only.test(job.name)));
 	const failures = [];
 	await Promise.all(
 		Array.from({ length: 4 }, async () => {

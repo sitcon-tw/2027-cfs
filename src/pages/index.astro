@@ -575,7 +575,8 @@ const defaultSchema = {
 			}
 
 			/* Nothing can be saved from these dialogs, so the floating button would only cover their text. */
-			body:has(.popup-bg.show:not(.item-popup-bg)) .interest-button {
+			body:has(.popup-bg.show:not(.item-popup-bg)) .interest-button,
+			body:has(.nav-menu.active) :is(.interest-button, .interest-popover) {
 				visibility: hidden;
 			}
 

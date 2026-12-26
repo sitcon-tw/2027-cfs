@@ -287,6 +287,14 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 			const tierName = button.getAttribute("data-tier-name");
 			const tierTitle = button.getAttribute("data-tier-title");
 
+			// Keyboard only: moving the columns on a tap would pull the button from under the finger.
+			button.addEventListener("focus", () => {
+				if (!button.matches(":focus-visible")) return;
+				revealColumn(button.closest(".tier-column"));
+				// Again after the browser's own scrolling, in case it runs after this event.
+				requestAnimationFrame(() => revealColumn(button.closest(".tier-column")));
+			});
+
 			if (tierName && tierTitle) {
 				button.addEventListener("click", function (e) {
 					e.stopPropagation();
@@ -317,13 +325,22 @@ const rows = Array.from({ length: maxBenefits }, (_, index) => {
 		});
 	}
 
-	/** On narrow screens a plan saved earlier may sit outside the visible columns; bring it in. */
+	/** On narrow screens, scroll sideways until a whole plan column sits between the pinned labels and the table's edge. */
+	function revealColumn(column?: Element | null) {
+		const label = plans?.querySelector(".header-label");
+		if (!column || !label || !headerScroll || !benefitScroll) return;
+		const { left, right } = column.getBoundingClientRect();
+		const before = left - label.getBoundingClientRect().right;
+		const after = right - benefitScroll.getBoundingClientRect().right;
+		const shift = before < 0 ? before : Math.max(after, 0);
+		// Also when nothing is left to shift: the browser may have scrolled the heading alone while moving focus.
+		benefitScroll.scrollLeft = headerScroll.scrollLeft + (Math.abs(shift) < 1 ? 0 : shift);
+		headerScroll.scrollLeft = benefitScroll.scrollLeft;
+	}
+
+	/** A plan saved earlier may sit outside the visible columns; bring it in. */
 	function showSavedPlan() {
-		const column = plans?.querySelector(".tier-interest-button.interested")?.closest(".tier-column");
-		if (!column || !headerScroll || !benefitScroll) return;
-		const { right } = column.getBoundingClientRect();
-		const hidden = right - benefitScroll.getBoundingClientRect().right;
-		if (hidden > 1) benefitScroll.scrollLeft += hidden + 8;
+		revealColumn(plans?.querySelector(".tier-interest-button.interested")?.closest(".tier-column"));
 	}
 
 	function updateTierButtonStates() {
