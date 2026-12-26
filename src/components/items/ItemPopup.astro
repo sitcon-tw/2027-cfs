@@ -8,7 +8,7 @@ import { isItemInAnyPlan } from "../../utils/plan-helper";
 import { X, ChevronLeft, ChevronRight, Check } from "@lucide/astro";
 import planData from "@data/plan.json";
 import { marked } from "marked";
-import { linkifyVenueCodes } from "../../utils/venue-linkify.ts";
+import { linkifyAudienceNote, linkifyVenueCodes } from "../../utils/venue-linkify.ts";
 
 import { getItemOptions, type SubItem } from "../../utils/items-loader";
 import { formatDeadline } from "../../utils/deadline";
@@ -200,7 +200,7 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 					item.brand_exposure && (
 						<>
 							<h2>{t.item_categories.brand_exposure}</h2>
-							<div set:html={linkifyVenueCodes(marked.parse(item.brand_exposure) as string)} />
+							<div set:html={linkifyAudienceNote(linkifyVenueCodes(marked.parse(item.brand_exposure) as string))} />
 						</>
 					)
 				}
@@ -796,6 +796,8 @@ const shouldShowPlanTiers = tierBenefits.some(tb => tb.benefit !== undefined);
 </script>
 
 <script>
-	import { openVenueDetails } from "../../utils/venue-linkify.ts";
+	import { openAudienceStats, openVenueDetails } from "../../utils/venue-linkify.ts";
+	// Used by the inline onclick handler from linkifyAudienceNote.
+	window.openAudienceStats = openAudienceStats;
 	document.querySelectorAll(".venue-detail-action").forEach(button => button.addEventListener("click", () => openVenueDetails("R0")));
 </script>

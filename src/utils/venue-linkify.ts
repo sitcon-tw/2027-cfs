@@ -79,9 +79,31 @@ export function openVenueDetails(venueCode?: string) {
 	}
 }
 
+/** Turns the sheet's "see here" note about account audiences into a link to those statistics. */
+export function linkifyAudienceNote(html: string): string {
+	return html.replace(
+		"帳號受眾分布詳見此",
+		note => `<a href="#stat-popup" onclick="event.preventDefault(); event.stopPropagation(); window.openAudienceStats && window.openAudienceStats();">${note}</a>`
+	);
+}
+
+/** Client-side function to switch from an item to the social media section of the statistics popup. */
+export function openAudienceStats() {
+	document.querySelectorAll(".popup-bg.show").forEach(popupBg => window.popupCtrl("", "close", false, popupBg));
+	window.popupCtrl("stat-popup", "open");
+	// Runs after the popup has been reset to its top. Layout offsets ignore the slide-up transition, unlike scrollIntoView.
+	setTimeout(() => {
+		const popupBg = document.querySelector<HTMLElement>("#stat-popup + .popup-bg");
+		let top = -32;
+		for (let el = document.getElementById("social-media-title"); el && el !== popupBg; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+		popupBg?.scrollTo({ top });
+	}, 0);
+}
+
 // Export types for TypeScript
 declare global {
 	interface Window {
+		openAudienceStats?: () => void;
 		openVenueDetails?: (venueCode?: string) => void;
 	}
 }
