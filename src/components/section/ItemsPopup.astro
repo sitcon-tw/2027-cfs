@@ -111,7 +111,7 @@ const items = itemsUnsorted.sort((a, b) => {
 		if (!description || !descriptionData) return;
 		try {
 			const descriptions = JSON.parse(descriptionData);
-			description.textContent = descriptions[purpose] || descriptions.all || "";
+			description.innerHTML = descriptions[purpose] || descriptions.all || "";
 		} catch {
 			// Keep the rendered description if stored data is invalid.
 		}
