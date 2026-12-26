@@ -54,7 +54,7 @@ const isSoldOut = card.remaining === "0" || options.every(option => option.remai
 	<div class="card-image">
 		{
 			card.image ? (
-				<ItemImage file={card.image} alt={card.image_description || card.name} widths={[400, 800]} sizes="(max-width: 768px) min(100vw, 25rem), (max-width: 1024px) 50vw, 24rem" />
+				<ItemImage file={card.image} alt={card.image_description || card.name} widths={[400, 800]} sizes="(max-width: 599px) min(100vw, 25rem), (max-width: 1024px) 50vw, 24rem" />
 			) : (
 				<div class="placeholder-image">
 					<img src={Stone.src} width={Stone.width} height={Stone.height} alt="" loading="lazy" />
