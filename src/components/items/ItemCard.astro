@@ -27,11 +27,13 @@ if (!displayPrice && isItemInAnyPlan(card.id)) {
 const currentDescription = getItemDescription(card, selectedCategory);
 
 // Keep purpose-specific copy available while the purpose controls reorder items.
+// Rendered at build time, like the initial description, so switching purposes never shows raw Markdown.
+const renderDescription = (text: string) => (text ? marked.parse(text) : "");
 const descriptionData = JSON.stringify({
-	all: card.global_description,
-	talent_recruitment: card.talent_recruitment,
-	brand_exposure: card.brand_exposure,
-	product_promotion: card.product_promotion
+	all: renderDescription(card.global_description),
+	talent_recruitment: renderDescription(card.talent_recruitment),
+	brand_exposure: renderDescription(card.brand_exposure),
+	product_promotion: renderDescription(card.product_promotion)
 });
 
 const options = getItemOptions(card);
