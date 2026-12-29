@@ -6,7 +6,7 @@
 
 ## 收件設定與狀態
 
-收件端為 [SITCON 2027 贊助洽談表單](https://forms.gle/TwFBtr83AJKmkfFQA)。端點與 Google Forms 欄位 ID 定義在 `Form.astro`；變更表單欄位時，需同步調整前端對應與後端必填設定。
+收件端為行銷組每年沿用的[贊助洽談表單](https://docs.google.com/forms/d/e/1FAIpQLSftAam5nJJQU925yOzuMoome-XY3MEs7idtbd56eqMDRrPKGw/viewform)，自 2022 年起共用同一份，新回應通知也設定在這份表單上。每年只更新表單的標題、說明與送出後訊息，不要另建新表單；如需更換，請先與行銷組確認。端點與 Google Forms 欄位 ID 定義在 `Form.astro`；變更表單欄位時，需同步調整前端對應與後端必填設定。
 
 目前使用跨來源 `no-cors` 請求，前端無法確認 Google Forms 是否接受資料。因此介面只顯示「已傳送請求」，不宣稱收件成功，也不清空輸入。若要提供確實收件的成功狀態，需改用能回報收件結果的提交服務。
 

@@ -44,8 +44,8 @@ const messagePlaceholder = en ? "For example: recruiting, brand exposure, budget
 	import { getInterestedItems } from "../../utils/local-storage.ts";
 	import { localizeInterestedItems } from "../../utils/plan-helper.ts";
 
-	// SITCON 2027 贊助洽談表單 (https://forms.gle/TwFBtr83AJKmkfFQA)
-	const apiUrl = "https://docs.google.com/forms/d/e/1FAIpQLSd3qhkNzSvIAeUJtbDJAcVnK82kkLb2W8dl_i9TFtsJNd-QnA/formResponse";
+	// 行銷組每年沿用的贊助洽談表單，通知設定在這份表單上，勿另建新表單（見 docs/contact-form.md）
+	const apiUrl = "https://docs.google.com/forms/d/e/1FAIpQLSftAam5nJJQU925yOzuMoome-XY3MEs7idtbd56eqMDRrPKGw/formResponse";
 	const form = document.querySelector<HTMLFormElement>("#sponsor-form");
 	const button = document.querySelector<HTMLButtonElement>("#submit");
 	const status = document.querySelector<HTMLElement>("#form-message");
